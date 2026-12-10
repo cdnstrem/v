@@ -363,7 +363,15 @@
       const progress = (video.currentTime / video.duration) * 100;
       seekBar.value = Math.round(progress * 10);
       seekBar.style.setProperty("--progress", `${progress}%`);
-      if (progress >= AD_TRIGGER_PERCENT && !interstitialShown) {
+      // Tampilkan interstitial saat pemutaran nyata mencapai 5% durasi.
+      // Tidak dipicu hanya karena pengguna menggeser seek bar ke posisi 5%+.
+      if (
+        progress >= AD_TRIGGER_PERCENT &&
+        !interstitialShown &&
+        !video.paused &&
+        !video.seeking &&
+        !video.ended
+      ) {
         showAdInterstitial();
       }
     }

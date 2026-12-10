@@ -15,3 +15,14 @@ Format link yang didukung:
 https://videy.co/v?id=ID_VIDEO
 
 Unggah semua file ke root repository GitHub Pages.
+
+
+PEMICU POPUP IKLAN 5%
+- Popup iklan muncul otomatis ketika video benar-benar sedang diputar dan posisi
+  pemutaran mencapai 5% dari total durasi video.
+- Menggeser seek bar saja tidak langsung memicu popup.
+- Video dijeda saat popup tampil.
+- Popup hanya tampil satu kali selama sesi pemutaran halaman tersebut.
+- Tombol tutup membuka tautan sponsor di tab baru dan mencoba melanjutkan video.
+- Browser dapat membatasi pembukaan tab atau pemutaran otomatis; jika dibatasi,
+  pengunjung mungkin perlu menekan Putar kembali.
