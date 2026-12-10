@@ -95,7 +95,7 @@
   function armExitHistoryGuard() {
     if (exitGuardArmed || allowBrowserExit) return;
     try {
-      history.pushState({ vidoyExitGuard: true }, "", location.href);
+      history.pushState({ vExitGuard: true }, "", location.href);
       exitGuardArmed = true;
     } catch {
       // Jika History API dibatasi browser, exit-intent pointer tetap tersedia.
