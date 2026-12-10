@@ -113,23 +113,45 @@
     }
   }
 
-  // Pasang guard agar aksi Back pertama dapat menampilkan penawaran exit-intent.
+  
+// Exit-intent hanya aktif pada halaman player dengan ID video valid.
+const exitPlayerId = new URLSearchParams(window.location.search).get("v");
+
+const isValidPlayerPage = Boolean(
+  exitPlayerId && /^[a-zA-Z0-9_-]{3,80}$/.test(exitPlayerId)
+);
+
+if (isValidPlayerPage) {
+
+  // Aktifkan pengaman tombol Back hanya di halaman player.
   armExitHistoryGuard();
 
   window.addEventListener("popstate", () => {
     if (allowBrowserExit) return;
+
     exitGuardArmed = false;
     showExitAd();
-    // Pertahankan halaman di tempat sampai pengunjung memilih tindakan.
     armExitHistoryGuard();
   });
 
+  // Exit-intent desktop hanya di halaman player.
   document.addEventListener("mouseout", (event) => {
-    if (exitIntentShown || event.relatedTarget !== null || event.clientY > 0) return;
-    if (window.matchMedia("(pointer: fine)").matches && !document.hidden) {
+    if (
+      exitIntentShown ||
+      event.relatedTarget !== null ||
+      event.clientY > 0
+    ) return;
+
+    if (
+      window.matchMedia("(pointer: fine)").matches &&
+      !document.hidden
+    ) {
       showExitAd();
     }
   });
+
+}
+
 
 
   closeAdButton.addEventListener("click", closeAdInterstitial);
