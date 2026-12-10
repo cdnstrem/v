@@ -1,28 +1,33 @@
-VIDOY
+VIDOY — GITHUB PAGES (/v/)
 
-File website:
-- index.html: halaman utama, generator link tunggal dan bulk sampai 20 URL.
-- style.css: tampilan website.
-- script.js: validasi URL Videy, pembuatan link player, dan kontrol player.
+ISI FOLDER
+- index.html : halaman generator dan player
+- style.css  : tampilan website
+- script.js  : generator, player, popup iklan, dan validasi video
 
-Cara menggunakan bulk URL:
-1. Buka halaman utama VIDOY.
-2. Tempel maksimal 20 link Videy, satu link per baris.
-3. Klik "Buat link" pada bagian Bulk URL.
-4. Salin semua hasil sekaligus.
+PENGATURAN
+- URL generator: https://cdnstrem.github.io/v/
+- Direct link iklan: https://auctionr.org/4/d3ab6e762a2aa1527137e9278abef42f
+- Popup iklan tampil saat video mencapai 5% durasi pemutaran.
+- Bulk URL generator mendukung maksimal 20 link Videy.
 
-Format link yang didukung:
+PERILAKU VIDEO
+- ID video valid: player dimuat seperti biasa.
+- ID kosong/tidak valid pada /v/: langsung redirect ke direct link iklan.
+- Video tidak ditemukan atau event media error: langsung redirect ke direct link iklan.
+- Metadata video tidak berhasil dimuat dalam 20 detik: redirect ke direct link iklan.
+- Tidak diarahkan ke halaman utama atau halaman 404 untuk kondisi tersebut.
+
+FORMAT LINK SUMBER
 https://videy.co/v?id=ID_VIDEO
 
-Unggah semua file ke root repository GitHub Pages.
+CONTOH LINK PLAYER
+https://cdnstrem.github.io/v/?v=ID_VIDEO
 
+CARA UPLOAD
+1. Ekstrak ZIP.
+2. Upload isi folder VIDOY-exit-direct ke root repository GitHub Pages (bukan folder di dalam root).
+3. Pastikan GitHub Pages aktif pada branch dan folder /(root).
+4. Tunggu deployment selesai.
 
-PEMICU POPUP IKLAN 5%
-- Popup iklan muncul otomatis ketika video benar-benar sedang diputar dan posisi
-  pemutaran mencapai 5% dari total durasi video.
-- Menggeser seek bar saja tidak langsung memicu popup.
-- Video dijeda saat popup tampil.
-- Popup hanya tampil satu kali selama sesi pemutaran halaman tersebut.
-- Tombol tutup membuka tautan sponsor di tab baru dan mencoba melanjutkan video.
-- Browser dapat membatasi pembukaan tab atau pemutaran otomatis; jika dibatasi,
-  pengunjung mungkin perlu menekan Putar kembali.
+Catatan: video tetap disediakan oleh host Videy. Redirect kegagalan mengandalkan error media browser dan watchdog 20 detik; jaringan yang sangat lambat dapat dianggap gagal.

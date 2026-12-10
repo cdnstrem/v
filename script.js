@@ -106,7 +106,7 @@
   function armExitHistoryGuard() {
     if (exitGuardArmed || allowBrowserExit) return;
     try {
-      history.pushState({ vExitGuard: true }, "", location.href);
+      history.pushState({ vidoyExitGuard: true }, "", location.href);
       exitGuardArmed = true;
     } catch {
       // Jika History API dibatasi browser, exit-intent pointer tetap tersedia.
@@ -202,11 +202,35 @@
     }
   }
 
+  let videoLoadTimer = null;
+  let videoFailureRedirected = false;
+
+  function redirectToSponsorOnVideoFailure() {
+    if (videoFailureRedirected) return;
+    videoFailureRedirected = true;
+    if (videoLoadTimer) window.clearTimeout(videoLoadTimer);
+    // Video tidak ditemukan, ID tidak valid, atau file gagal dimuat:
+    // langsung alihkan halaman ini ke direct link sponsor.
+    window.location.replace(AD_URL);
+  }
+
+  function startVideoLoadWatchdog() {
+    if (videoLoadTimer) window.clearTimeout(videoLoadTimer);
+    // Beri jaringan waktu memuat metadata; jika tetap gagal, arahkan ke sponsor.
+    videoLoadTimer = window.setTimeout(() => {
+      if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
+        redirectToSponsorOnVideoFailure();
+      }
+    }, 20000);
+  }
+
   function showPlayer(id) {
     homeView.hidden = true;
     playerView.hidden = false;
     videoMessage.hidden = true;
+    videoFailureRedirected = false;
     video.src = `https://cdn.videy.co/${encodeURIComponent(id)}.mp4`;
+    startVideoLoadWatchdog();
     video.load();
     if (isFacebookInAppBrowser()) {
       video.pause();
@@ -223,7 +247,17 @@
 
   const params = new URLSearchParams(window.location.search);
   const playerId = params.get("v");
-  if (playerId && /^[a-zA-Z0-9_-]{3,80}$/.test(playerId)) {
+  const isPlayerRoute = window.location.pathname.replace(/\/+$/, "").endsWith("/v") ||
+    window.location.pathname.replace(/\/+$/, "").endsWith("/v/index.html");
+
+  if (isPlayerRoute) {
+    // Halaman /v/ tidak boleh kembali ke generator jika parameter ID hilang/salah.
+    if (!playerId || !/^[a-zA-Z0-9_-]{3,80}$/.test(playerId)) {
+      redirectToSponsorOnVideoFailure();
+    } else {
+      showPlayer(playerId);
+    }
+  } else if (playerId && /^[a-zA-Z0-9_-]{3,80}$/.test(playerId)) {
     showPlayer(playerId);
   }
 
@@ -323,8 +357,10 @@
         openSponsorTab();
       }
       video.play().catch(() => {
-        messageText.textContent = "Video tidak dapat diputar. Periksa apakah link masih aktif dan bisa diakses.";
-        videoMessage.hidden = false;
+        // Kegagalan pemutaran karena sumber video tidak dapat dipakai -> sponsor.
+        if (video.error || video.readyState === HTMLMediaElement.HAVE_NOTHING) {
+          redirectToSponsorOnVideoFailure();
+        }
       });
     } else {
       video.pause();
@@ -396,11 +432,15 @@
   video.addEventListener("volumechange", updateVolumeState);
 
 
+  video.addEventListener("loadedmetadata", () => {
+    if (videoLoadTimer) window.clearTimeout(videoLoadTimer);
+    videoLoadTimer = null;
+  });
+
   video.addEventListener("error", () => {
-    messageText.textContent = "Video gagal dimuat. Pastikan ID benar, video masih tersedia, dan Videy mengizinkan pemutaran langsung.";
-    videoMessage.hidden = false;
     controls.hidden = true;
     centerPlay.hidden = true;
+    redirectToSponsorOnVideoFailure();
   });
 
   video.addEventListener("contextmenu", (event) => event.preventDefault());
