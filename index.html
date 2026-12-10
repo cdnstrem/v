@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <title>VIDOY — Remote Video Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="homeView" class="home-view">
+    <section class="generator">
+      <div class="brand-mark">V</div>
+      <p class="eyebrow">REMOTE VIDEO PLAYER</p>
+      <h1>VIDOY</h1>
+      <p class="intro">Tempel link Videy untuk membuat tautan player khusus.</p>
+
+      <form id="linkForm" novalidate>
+        <label for="videyUrl">Link video Videy</label>
+        <input id="videyUrl" type="url" placeholder="https://videy.co/v?id=ABC123" autocomplete="url" required>
+        <button class="primary-button" type="submit">BUAT LINK <span aria-hidden="true">↗</span></button>
+      </form>
+
+      <div id="resultBox" class="result-box" hidden>
+        <label for="resultUrl">Link player kamu</label>
+        <div class="result-row">
+          <input id="resultUrl" type="text" readonly>
+          <button id="copyButton" class="copy-button" type="button">SALIN</button>
+        </div>
+        <p id="copyStatus" class="copy-status" aria-live="polite"></p>
+      </div>
+      <p id="formError" class="form-error" role="alert"></p>
+      <p class="small-note">Video tetap di-host oleh Videy. VIDOY hanya menampilkan pemutar dari sumber video tersebut.</p>
+    </section>
+  </main>
+
+  <main id="playerView" class="player-view" hidden>
+    <div class="video-shell">
+      <video id="video" playsinline preload="metadata" disablepictureinpicture controlslist="nodownload noplaybackrate">
+        Browser kamu tidak mendukung pemutar video HTML5.
+      </video>
+
+      <div id="videoMessage" class="video-message">
+        <div class="message-symbol">!</div>
+        <p id="messageText">Video tidak dapat dimuat.</p>
+        <a id="backLink" href="./">Kembali ke VIDOY</a>
+      </div>
+
+      <div id="controls" class="controls">
+        <button id="playButton" class="control-button play-button" type="button" aria-label="Putar video">
+          <svg id="playIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pauseIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+        <span id="currentTime" class="time">0:00</span>
+        <input id="seekBar" class="seek-bar" type="range" min="0" max="1000" value="0" aria-label="Posisi video">
+        <span id="duration" class="time">0:00</span>
+        <button id="muteButton" class="control-button" type="button" aria-label="Bisukan suara">
+          <svg id="volumeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>
+          <svg id="mutedIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M3 9v6h4l5 4V5L7 9H3zm13.6 3 2.1-2.1 1.4 1.4L18 14.4l2.1 2.1-1.4 1.4-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4 2.1 2.1z"/></svg>
+        </button>
+        <button id="fullscreenButton" class="control-button" type="button" aria-label="Layar penuh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>
+        </button>
+      </div>
+      <button id="centerPlay" class="center-play" type="button" aria-label="Putar video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+    </div>
+
+    <!-- Sponsor placement; sponsor destination is disclosed before the player is used. -->
+    <aside class="ad-slot" aria-label="Iklan sponsor">
+      <span class="ad-label">SPONSOR</span>
+      <a id="bannerAdLink" href="https://auctionr.org/4/d3ab6e762a2aa1527137e9278abef42f"
+         target="_blank" rel="sponsored noopener noreferrer">Buka penawaran sponsor</a>
+      <span class="ad-disclosure">Klik Putar juga membuka sponsor di tab baru.</span>
+    </aside>
+
+    <!-- Optional video interstitial; visitors can close it or choose to visit the sponsor. -->
+    <section id="adModal" class="ad-modal" role="dialog" aria-modal="true"
+             aria-labelledby="adModalTitle" aria-describedby="adModalDescription" hidden>
+      <div class="ad-dialog">
+        <p class="ad-label">IKLAN</p>
+        <h2 id="adModalTitle">Dukung website ini</h2>
+        <p id="adModalDescription">Video dijeda sementara. Saat tombol tutup ditekan, penawaran sponsor akan dibuka di tab baru dan video akan dilanjutkan.</p>
+        <a id="interstitialAdLink" class="ad-visit-link" href="#" target="_blank"
+           rel="sponsored noopener noreferrer">Kunjungi sponsor</a>
+        <button id="closeAdButton" class="ad-close-button" type="button">Tutup, buka sponsor &amp; lanjutkan video</button>
+      </div>
+    </section>
+    <!-- Exit-intent offer: shown before a desktop visitor leaves, never during page unload. -->
+    <section id="exitAdModal" class="ad-modal" role="dialog" aria-modal="true"
+             aria-labelledby="exitAdTitle" aria-describedby="exitAdDescription" hidden>
+      <div class="ad-dialog">
+        <p class="ad-label">PENAWARAN SPONSOR</p>
+        <h2 id="exitAdTitle">Sebelum pergi…</h2>
+        <p id="exitAdDescription">Ada penawaran sponsor yang mungkin ingin kamu lihat.</p>
+        <a id="exitAdLink" class="ad-visit-link"
+           href="https://auctionr.org/4/d3ab6e762a2aa1527137e9278abef42f"
+           target="_blank" rel="sponsored noopener noreferrer">Lihat penawaran sponsor</a>
+        <button id="dismissExitAdButton" class="ad-close-button" type="button">Lanjut keluar</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
