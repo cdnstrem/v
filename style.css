@@ -114,3 +114,43 @@ input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px #ff3f9b20; }
 
 .ad-slot { flex-wrap: wrap; }
 .ad-disclosure { flex-basis: 100%; color: #c9bdc5; font-size: 10px; line-height: 1.4; }
+
+
+/* Facebook in-app browser guidance gate */
+.browser-gate {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: #080608;
+  color: #fff;
+}
+.browser-gate-card {
+  width: min(100%, 420px);
+  padding: 30px 24px;
+  border: 1px solid #493040;
+  border-radius: 18px;
+  background: #171117;
+  text-align: center;
+  box-shadow: 0 20px 80px #000b;
+}
+.browser-gate-mark {
+  width: 54px; height: 54px; margin: 0 auto 18px;
+  display: grid; place-items: center; border-radius: 16px;
+  background: #ff3f9b20; color: var(--pink); font-size: 28px; font-weight: 900;
+}
+.browser-gate-eyebrow { margin: 0 0 8px; color: var(--pink); font-size: 10px; font-weight: 900; letter-spacing: .2em; }
+.browser-gate-card h2 { margin: 0 0 12px; font-size: 23px; }
+.browser-gate-card p:not(.browser-gate-eyebrow) { color: #c9bdc5; font-size: 13px; line-height: 1.6; }
+.browser-gate-primary, .browser-gate-secondary, .browser-gate-copy {
+  display: block; width: 100%; min-height: 46px; margin-top: 12px;
+  padding: 13px 16px; border: 0; border-radius: 10px;
+  font: inherit; font-size: 13px; font-weight: 800; text-align: center; cursor: pointer;
+}
+.browser-gate-primary { background: var(--pink); color: #170811; }
+.browser-gate-secondary { background: #30232d; color: #fff; text-decoration: none; }
+.browser-gate-copy { background: transparent; border: 1px solid #493040; color: var(--pink-bright); }
+.browser-gate-status { min-height: 34px; margin: 16px 0 0; font-size: 11px !important; }
+.browser-gate[hidden], .browser-gate-primary[hidden] { display: none !important; }

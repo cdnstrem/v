@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const BASE_URL = "https://cdnstrem.github.io/v/";
+  const BASE_URL = "https://cdnstrem.github.io/vidoy/";
   const homeView = document.getElementById("homeView");
   const playerView = document.getElementById("playerView");
   const form = document.getElementById("linkForm");
@@ -33,6 +33,12 @@
   const interstitialAdLink = document.getElementById("interstitialAdLink");
   const exitAdModal = document.getElementById("exitAdModal");
   const dismissExitAdButton = document.getElementById("dismissExitAdButton");
+  const browserGate = document.getElementById("browserGate");
+  const browserGateMessage = document.getElementById("browserGateMessage");
+  const openChromeButton = document.getElementById("openChromeButton");
+  const openDefaultBrowserLink = document.getElementById("openDefaultBrowserLink");
+  const copyBrowserUrlButton = document.getElementById("copyBrowserUrlButton");
+  const browserGateStatus = document.getElementById("browserGateStatus");
 
   // Ganti URL contoh ini dengan URL landing page iklan yang sah dan disetujui.
   // Tautan iklan hanya dibuka setelah pengunjung mengeklik CTA secara sadar.
@@ -95,7 +101,7 @@
   function armExitHistoryGuard() {
     if (exitGuardArmed || allowBrowserExit) return;
     try {
-      history.pushState({ vExitGuard: true }, "", location.href);
+      history.pushState({ vidoyExitGuard: true }, "", location.href);
       exitGuardArmed = true;
     } catch {
       // Jika History API dibatasi browser, exit-intent pointer tetap tersedia.
@@ -148,13 +154,67 @@
     return hours ? `${hours}:${(mins % 60).toString().padStart(2, "0")}:${secs}` : `${mins}:${secs}`;
   }
 
+  function isFacebookInAppBrowser() {
+    const ua = navigator.userAgent || "";
+    return /FBAN|FBAV|FB_IAB|FB4A|FBIOS|FBSS|FBID/i.test(ua);
+  }
+
+  function isAndroidDevice() {
+    return /Android/i.test(navigator.userAgent || "");
+  }
+
+  function currentPlayerUrl() {
+    return window.location.href;
+  }
+
+  function prepareExternalBrowserLinks() {
+    const url = currentPlayerUrl();
+    openDefaultBrowserLink.href = url;
+    openChromeButton.hidden = !isAndroidDevice();
+    if (!isAndroidDevice()) {
+      browserGateMessage.textContent = "Pemutar video mungkin tidak berjalan dengan baik di browser dalam aplikasi Facebook. Salin tautan ini, lalu buka Safari atau browser utama perangkat Anda.";
+      browserGateStatus.textContent = "Di iPhone/iPad: salin tautan, buka Safari, lalu tempelkan pada kolom alamat.";
+    }
+  }
+
+  function openInChrome() {
+    // Android intent hanya dicoba setelah pengguna menekan tombol; situs tidak dapat
+    // memaksa aplikasi browser dibuka tanpa tindakan pengguna atau jaminan OS.
+    const url = currentPlayerUrl();
+    const withoutProtocol = url.replace(/^https?:\/\//i, "");
+    const fallback = encodeURIComponent(url);
+    const intentUrl = `intent://${withoutProtocol}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+    window.location.href = intentUrl;
+    browserGateStatus.textContent = "Mencoba membuka Chrome. Jika tidak berhasil, gunakan Coba browser lain atau salin tautan.";
+  }
+
+  async function copyPlayerUrl() {
+    try {
+      await navigator.clipboard.writeText(currentPlayerUrl());
+      browserGateStatus.textContent = "Tautan player berhasil disalin. Buka Chrome atau browser utama lalu tempelkan tautannya.";
+    } catch {
+      browserGateStatus.textContent = `Salin tautan ini secara manual: ${currentPlayerUrl()}`;
+    }
+  }
+
   function showPlayer(id) {
     homeView.hidden = true;
     playerView.hidden = false;
     videoMessage.hidden = true;
     video.src = `https://cdn.videy.co/${encodeURIComponent(id)}.mp4`;
     video.load();
+    if (isFacebookInAppBrowser()) {
+      video.pause();
+      prepareExternalBrowserLinks();
+      browserGate.hidden = false;
+      openChromeButton.focus();
+    } else {
+      browserGate.hidden = true;
+    }
   }
+
+  openChromeButton.addEventListener("click", openInChrome);
+  copyBrowserUrlButton.addEventListener("click", copyPlayerUrl);
 
   const params = new URLSearchParams(window.location.search);
   const playerId = params.get("v");
@@ -197,6 +257,7 @@
   }
 
   function togglePlay() {
+    if (!browserGate.hidden) return;
     if (video.paused) {
       // Klik Putar memulai video sekaligus membuka tautan sponsor yang sudah diberi label.
       if (!sponsorOpenedOnPlay) {

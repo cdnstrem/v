@@ -67,3 +67,11 @@ PERUBAHAN EXIT-INTENT (TANPA POPUP)
 - Mobile: saat tombol/gesture Back memicu popstate, halaman langsung diarahkan ke AD_URL.
 - Tidak ada popup atau pemberitahuan exit sebelum pengalihan.
 - Pengalihan memakai tab yang sama. Browser dapat membatasi pemicu exit-intent tertentu; situs tidak dapat mendeteksi penutupan tab secara andal.
+
+
+BROWSER FACEBOOK (IN-APP)
+- Player mendeteksi user-agent browser dalam aplikasi Facebook.
+- Pada Android, tombol “Buka di Chrome” mencoba membuka Chrome melalui Android Intent.
+- Tersedia tautan “Coba browser lain” dan tombol salin tautan sebagai alternatif.
+- Pada iPhone/iPad, pengguna diarahkan untuk menyalin tautan dan membukanya di Safari.
+- Situs tidak dapat memaksa aplikasi eksternal terbuka secara universal; hasilnya bergantung pada Facebook, OS, dan browser yang terpasang.
