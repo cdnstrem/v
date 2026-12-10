@@ -36,11 +36,16 @@ input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px #ff3f9b20; }
 .controls { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 11px; padding: 42px 15px 13px; background: linear-gradient(transparent, rgba(0,0,0,.88)); opacity: 1; }
 .control-button { flex: 0 0 auto; width: 34px; height: 34px; display: grid; place-items: center; padding: 5px; border: 0; border-radius: 50%; background: transparent; color: var(--pink); cursor: pointer; }
 .control-button:hover { color: var(--pink-bright); background: #ff3f9b20; }
+.control-button:active { transform: scale(.92); background: #ff3f9b35; }
+.control-button.is-active { color: #fff; background: #ff3f9b35; box-shadow: inset 0 0 0 1px #ff3f9b70; }
+.control-button:focus-visible, .center-play:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.control-button svg { transition: opacity .12s ease, transform .12s ease; }
 .control-button svg, .center-play svg { width: 23px; height: 23px; fill: currentColor; }
 .play-button { width: 38px; height: 38px; background: var(--pink); color: #160811; }
 .play-button:hover { background: var(--pink-bright); color: #160811; }
 .time { flex: 0 0 auto; color: #fff; font-size: 11px; font-variant-numeric: tabular-nums; }
-.seek-bar { --progress: 0%; flex: 1; min-width: 25px; height: 4px; margin: 0; appearance: none; border-radius: 20px; outline: none; cursor: pointer; background: linear-gradient(to right, var(--pink) 0 var(--progress), #ffffff55 var(--progress) 100%); }
+.seek-bar { --progress: 0%; flex: 1; min-width: 25px; height: 4px; margin: 0; appearance: none; border-radius: 20px; outline: none; cursor: pointer; background: linear-gradient(to right, var(--pink) 0 var(--progress), #ffffff55 var(--progress) 100%); transition: height .12s ease; }
+.seek-bar:focus-visible, .seek-bar:active { height: 6px; }
 .seek-bar::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--pink); border: 2px solid #fff; }
 .seek-bar::-moz-range-thumb { width: 9px; height: 9px; border-radius: 50%; background: var(--pink); border: 2px solid #fff; }
 .center-play { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 66px; height: 66px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #ff3f9bdc; color: #170811; cursor: pointer; box-shadow: 0 5px 35px #0008; }
