@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const BASE_URL = "https://cdnstrem.github.io/vidoy/";
+  const BASE_URL = "https://cdnstrem.github.io/v/";
   const homeView = document.getElementById("homeView");
   const playerView = document.getElementById("playerView");
   const form = document.getElementById("linkForm");
