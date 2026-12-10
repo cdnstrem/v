@@ -24,9 +24,6 @@
   const muteButton = document.getElementById("muteButton");
   const volumeIcon = document.getElementById("volumeIcon");
   const mutedIcon = document.getElementById("mutedIcon");
-  const fullscreenButton = document.getElementById("fullscreenButton");
-  const fullscreenIcon = document.getElementById("fullscreenIcon");
-  const exitFullscreenIcon = document.getElementById("exitFullscreenIcon");
   const videoMessage = document.getElementById("videoMessage");
   const messageText = document.getElementById("messageText");
   const adModal = document.getElementById("adModal");
@@ -269,15 +266,6 @@
     muteButton.classList.toggle("is-active", isMuted);
   }
 
-  function updateFullscreenState() {
-    const isFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement || video.webkitDisplayingFullscreen);
-    fullscreenIcon.hidden = isFullscreen;
-    exitFullscreenIcon.hidden = !isFullscreen;
-    fullscreenButton.setAttribute("aria-label", isFullscreen ? "Keluar dari layar penuh" : "Masuk layar penuh");
-    fullscreenButton.setAttribute("aria-pressed", String(isFullscreen));
-    fullscreenButton.classList.toggle("is-active", isFullscreen);
-  }
-
   function togglePlay() {
     if (!browserGate.hidden) return;
     if (video.paused) {
@@ -351,31 +339,6 @@
   });
   video.addEventListener("volumechange", updateVolumeState);
 
-  fullscreenButton.addEventListener("click", async () => {
-    const shell = document.querySelector(".video-shell");
-    try {
-      const isFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement || video.webkitDisplayingFullscreen);
-      if (isFullscreen) {
-        if (document.exitFullscreen) await document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        else if (video.webkitExitFullscreen) video.webkitExitFullscreen();
-      } else if (shell.requestFullscreen) {
-        await shell.requestFullscreen();
-      } else if (shell.webkitRequestFullscreen) {
-        shell.webkitRequestFullscreen();
-      } else if (video.webkitEnterFullscreen) {
-        // Fallback Safari iPhone/iPad.
-        video.webkitEnterFullscreen();
-      }
-    } catch {
-      // Sebagian browser membatasi fullscreen; ikon tetap mengikuti event browser.
-    }
-    updateFullscreenState();
-  });
-  document.addEventListener("fullscreenchange", updateFullscreenState);
-  document.addEventListener("webkitfullscreenchange", updateFullscreenState);
-  video.addEventListener("webkitbeginfullscreen", updateFullscreenState);
-  video.addEventListener("webkitendfullscreen", updateFullscreenState);
 
   video.addEventListener("error", () => {
     messageText.textContent = "Video gagal dimuat. Pastikan ID benar, video masih tersedia, dan Videy mengizinkan pemutaran langsung.";
@@ -387,5 +350,4 @@
   video.addEventListener("contextmenu", (event) => event.preventDefault());
   updatePlayState();
   updateVolumeState();
-  updateFullscreenState();
 })();

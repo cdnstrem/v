@@ -54,7 +54,6 @@ input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px #ff3f9b20; }
 .message-symbol { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--pink); border-radius: 50%; color: var(--pink); font-weight: 800; }
 .video-message p { color: #ddd; font-size: 14px; }
 .video-message a { color: var(--pink); font-size: 13px; text-decoration: none; }
-.video-shell:fullscreen { width: 100%; height: 100%; }
 @media (max-width: 480px) {
   .controls { gap: 7px; padding: 38px 9px 10px; }
   .time { font-size: 10px; }
