@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const BASE_URL = "https://cdnstrem.github.io/vidoy/";
+  const BASE_URL = "https://cdnstrem.github.io/v/";
   const homeView = document.getElementById("homeView");
   const playerView = document.getElementById("playerView");
   const form = document.getElementById("linkForm");
@@ -106,7 +106,7 @@
   function armExitHistoryGuard() {
     if (exitGuardArmed || allowBrowserExit) return;
     try {
-      history.pushState({ vidoyExitGuard: true }, "", location.href);
+      history.pushState({ vExitGuard: true }, "", location.href);
       exitGuardArmed = true;
     } catch {
       // Jika History API dibatasi browser, exit-intent pointer tetap tersedia.
