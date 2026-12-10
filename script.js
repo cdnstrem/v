@@ -11,6 +11,12 @@
   const copyButton = document.getElementById("copyButton");
   const copyStatus = document.getElementById("copyStatus");
   const formError = document.getElementById("formError");
+  const bulkUrls = document.getElementById("bulkUrls");
+  const bulkButton = document.getElementById("bulkButton");
+  const bulkStatus = document.getElementById("bulkStatus");
+  const bulkResult = document.getElementById("bulkResult");
+  const bulkOutput = document.getElementById("bulkOutput");
+  const copyBulkButton = document.getElementById("copyBulkButton");
 
   const video = document.getElementById("video");
   const controls = document.getElementById("controls");
@@ -234,6 +240,48 @@
     resultUrl.value = customUrl;
     resultBox.hidden = false;
     copyStatus.textContent = "";
+  });
+
+  bulkButton.addEventListener("click", () => {
+    const lines = bulkUrls.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    bulkStatus.textContent = "";
+    bulkResult.hidden = true;
+
+    if (!lines.length) {
+      bulkStatus.textContent = "Tempel minimal satu link Videy.";
+      return;
+    }
+    if (lines.length > 20) {
+      bulkStatus.textContent = "Maksimal 20 link dalam satu proses.";
+      return;
+    }
+
+    const results = [];
+    const errors = [];
+    lines.forEach((line, index) => {
+      const id = extractVideyId(line);
+      if (!id) errors.push(`Baris ${index + 1}: link tidak valid`);
+      else results.push(`${BASE_URL}?v=${encodeURIComponent(id)}`);
+    });
+
+    if (errors.length) {
+      bulkStatus.textContent = errors.join(" • ");
+      return;
+    }
+    bulkOutput.value = results.join("\n");
+    bulkResult.hidden = false;
+    bulkStatus.textContent = `${results.length} link berhasil dibuat.`;
+  });
+
+  copyBulkButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(bulkOutput.value);
+      bulkStatus.textContent = "Semua link berhasil disalin.";
+    } catch {
+      bulkOutput.focus();
+      bulkOutput.select();
+      bulkStatus.textContent = "Pilih hasil lalu salin secara manual.";
+    }
   });
 
   copyButton.addEventListener("click", async () => {
