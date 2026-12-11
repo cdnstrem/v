@@ -72,11 +72,31 @@
       width: 100%;
       aspect-ratio: 16 / 9;
       background: #252525;
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #777;
-      font-size: 30px;
+    }
+
+    .thumbnail video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #252525;
+    }
+
+    .thumbnail-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #888;
+      font-size: 13px;
+      background: #252525;
+      text-align: center;
     }
 
     .card-content {
@@ -186,8 +206,11 @@
   <script>
     const GALLERY_KEY = "vidoy_gallery_v1";
 
-    // Alamat halaman player VIDOY
+    // URL halaman player VIDOY
     const PLAYER_URL = "https://cdnstrem.github.io/v/";
+
+    // URL sumber video Videy
+    const VIDEO_SOURCE = "https://cdn.videy.co/";
 
     const ITEMS_PER_PAGE = 10;
 
@@ -227,13 +250,86 @@
       );
     }
 
+    // Membuat thumbnail dari video asli
+    function createThumbnail(id) {
+      const thumbnail = document.createElement("div");
+      thumbnail.className = "thumbnail";
+
+      const video = document.createElement("video");
+
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.controls = false;
+      video.disablePictureInPicture = true;
+
+      const fallback = document.createElement("div");
+      fallback.className = "thumbnail-fallback";
+      fallback.textContent = "Memuat preview...";
+
+      let finished = false;
+
+      function showFallback(message) {
+        if (finished) return;
+
+        finished = true;
+        fallback.textContent = message;
+        fallback.style.display = "flex";
+      }
+
+      video.addEventListener("loadedmetadata", () => {
+        if (!Number.isFinite(video.duration) ||
+            video.duration <= 0) {
+          showFallback("Preview tidak tersedia");
+          return;
+        }
+
+        // Ambil frame sekitar detik pertama
+        const previewTime = Math.min(
+          1,
+          video.duration / 2
+        );
+
+        try {
+          video.currentTime = previewTime;
+        } catch (error) {
+          showFallback("Preview tidak tersedia");
+        }
+      });
+
+      video.addEventListener("seeked", () => {
+        if (finished) return;
+
+        finished = true;
+        video.pause();
+        fallback.style.display = "none";
+      });
+
+      video.addEventListener("error", () => {
+        showFallback("Preview tidak tersedia");
+      });
+
+      video.addEventListener("loadeddata", () => {
+        if (video.readyState >= 2 && finished) {
+          video.pause();
+        }
+      });
+
+      video.src =
+        VIDEO_SOURCE + encodeURIComponent(id) + ".mp4";
+
+      thumbnail.appendChild(video);
+      thumbnail.appendChild(fallback);
+
+      return thumbnail;
+    }
+
     function createCard(id) {
       const card = document.createElement("article");
       card.className = "card";
 
-      const thumbnail = document.createElement("div");
-      thumbnail.className = "thumbnail";
-      thumbnail.textContent = "▶";
+      // Thumbnail video asli
+      const thumbnail = createThumbnail(id);
 
       const content = document.createElement("div");
       content.className = "card-content";
@@ -247,7 +343,7 @@
 
       const playLink = document.createElement("a");
 
-      // LINK PLAYER SUDAH DIPERBAIKI
+      // URL PLAYER YANG BENAR
       playLink.href =
         PLAYER_URL + "?v=" + encodeURIComponent(id);
 
