@@ -162,6 +162,25 @@ if (isValidPlayerPage) {
     if (event.key === "Escape" && !adModal.hidden) closeAdInterstitial();
   });
 
+const GALLERY_KEY = "vidoy_gallery_v1";
+
+function saveGalleryVideos(ids) {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(GALLERY_KEY) || "[]"
+    );
+
+    const merged = [...new Set([...saved, ...ids])];
+
+    localStorage.setItem(
+      GALLERY_KEY,
+      JSON.stringify(merged)
+    );
+  } catch (error) {
+    console.error("Gagal menyimpan galeri:", error);
+  }
+}
+  
   function extractVideyId(rawUrl) {
     let parsed;
     try { parsed = new URL(rawUrl.trim()); } catch { return null; }
@@ -259,6 +278,9 @@ if (isValidPlayerPage) {
       return;
     }
     const customUrl = `${BASE_URL}?v=${encodeURIComponent(id)}`;
+    // Simpan video ke galeri otomatis
+saveGalleryVideos([id]);
+    
     resultUrl.value = customUrl;
     resultBox.hidden = false;
     copyStatus.textContent = "";
@@ -290,10 +312,14 @@ if (isValidPlayerPage) {
       bulkStatus.textContent = errors.join(" • ");
       return;
     }
-    bulkOutput.value = results.join("\n");
-    bulkResult.hidden = false;
-    bulkStatus.textContent = `${results.length} link berhasil dibuat.`;
-  });
+    // Simpan seluruh video Bulk ke galeri otomatis
+saveGalleryVideos(
+  lines.map(line => extractVideyId(line)).filter(Boolean)
+);
+
+bulkOutput.value = results.join("\n");
+bulkResult.hidden = false;
+bulkStatus.textContent = `${results.length} link berhasil dibuat dan disimpan ke galeri.`;
 
   copyBulkButton.addEventListener("click", async () => {
     try {
