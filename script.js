@@ -476,7 +476,7 @@
 
     if (!id) {
       formError.textContent =
-        "Link tidak valid. Gunakan format https://vidoy.com/v?id=ABC123";
+        "Link tidak valid. Gunakan format https://videy.co/v?id=ABC123";
 
       resultBox.hidden = true;
       return;
