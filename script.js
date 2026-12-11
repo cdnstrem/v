@@ -99,7 +99,7 @@
       console.error("Gagal menyimpan galeri lokal:", error);
     }
 
-    // Simpan ke Supabase agar galeri bisa dilihat lintas perangkat.
+    // Simpan ke Supabase.
     if (
       window.VIDOY_DB &&
       typeof window.VIDOY_DB.save === "function"
@@ -226,7 +226,7 @@
   }
 
   // ==========================================
-  // IKLAN
+  // IKLAN - INTERSTITIAL POPUP
   // ==========================================
 
   let interstitialShown = false;
@@ -240,6 +240,9 @@
 
     if (interstitialAdLink) {
       interstitialAdLink.href = AD_URL;
+      interstitialAdLink.target = "_blank";
+      interstitialAdLink.rel =
+        "sponsored noopener noreferrer";
     }
   }
 
@@ -253,37 +256,63 @@
     );
   }
 
+  // Tampilkan popup dan jeda video.
   function showAdInterstitial() {
-    if (!adModal || interstitialShown) return;
+    if (
+      !adModal ||
+      interstitialShown ||
+      !video ||
+      video.ended
+    ) {
+      return;
+    }
 
     interstitialShown = true;
 
-    resumeAfterAd =
-      video && !video.paused && !video.ended;
+    // Catat apakah video sedang berjalan.
+    resumeAfterAd = !video.paused;
 
-    if (video) video.pause();
+    // Jeda video.
+    video.pause();
 
+    // Tampilkan popup.
     adModal.hidden = false;
 
+    document.body.classList.add("ad-open");
+
+    // Fokus ke tombol konfirmasi.
     if (closeAdButton) {
       closeAdButton.focus();
     }
+
+    console.log("VIDOY: Interstitial popup ditampilkan.");
   }
 
+  // Tutup popup dan lanjutkan video.
   function closeAdInterstitial() {
-    if (!adModal) return;
+    if (!adModal || adModal.hidden) return;
 
     adModal.hidden = true;
 
-    if (resumeAfterAd && video) {
-      video.play().catch(() => {});
-    }
+    document.body.classList.remove("ad-open");
+
+    const shouldResume = resumeAfterAd;
 
     resumeAfterAd = false;
+
+    if (shouldResume && video && !video.ended) {
+      video.play().catch((error) => {
+        console.warn(
+          "Video membutuhkan interaksi pengguna untuk dilanjutkan:",
+          error
+        );
+      });
+    }
   }
 
   configureAdLinks();
 
+  // Tombol konfirmasi.
   if (closeAdButton) {
     closeAdButton.addEventListener(
       "click",
@@ -291,6 +320,7 @@
     );
   }
 
+  // Klik area luar popup.
   if (adModal) {
     adModal.addEventListener("click", (event) => {
       if (event.target === adModal) {
@@ -299,6 +329,7 @@
     });
   }
 
+  // Tombol Escape.
   document.addEventListener("keydown", (event) => {
     if (
       event.key === "Escape" &&
@@ -478,6 +509,17 @@
     if (videoMessage) {
       videoMessage.hidden = true;
     }
+
+    // Reset status popup untuk video baru.
+    interstitialShown = false;
+    resumeAfterAd = false;
+    sponsorOpenedOnPlay = false;
+
+    if (adModal) {
+      adModal.hidden = true;
+    }
+
+    document.body.classList.remove("ad-open");
 
     const params = new URLSearchParams(location.search);
 
@@ -775,6 +817,11 @@
       return;
     }
 
+    // Jangan izinkan video diputar saat popup terbuka.
+    if (adModal && !adModal.hidden) {
+      return;
+    }
+
     if (video.paused) {
       if (!sponsorOpenedOnPlay) {
         sponsorOpenedOnPlay = true;
@@ -821,6 +868,11 @@
     if (currentTime) {
       currentTime.textContent = "0:00";
     }
+
+    if (seekBar) {
+      seekBar.value = 0;
+      seekBar.style.setProperty("--progress", "0%");
+    }
   });
 
   video.addEventListener("timeupdate", () => {
@@ -848,7 +900,10 @@
       );
     }
 
-    // Interstitial setelah video mencapai 5%.
+    // ======================================
+    // POPUP OTOMATIS SETELAH 5% PEMUTARAN
+    // ======================================
+
     if (
       progress >= AD_TRIGGER_PERCENT &&
       !interstitialShown &&
