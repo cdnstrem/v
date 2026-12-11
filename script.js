@@ -225,6 +225,7 @@
     );
   }
 
+  
   // ==========================================
   // IKLAN - INTERSTITIAL POPUP
   // ==========================================
@@ -236,23 +237,22 @@
   function configureAdLinks() {
     if (bannerAdLink) {
       bannerAdLink.href = AD_URL;
+      bannerAdLink.target = "_blank";
+      bannerAdLink.rel = "sponsored noopener noreferrer";
     }
 
     if (interstitialAdLink) {
       interstitialAdLink.href = AD_URL;
       interstitialAdLink.target = "_blank";
-      interstitialAdLink.rel =
-        "sponsored noopener noreferrer";
+      interstitialAdLink.rel = "sponsored noopener noreferrer";
     }
   }
 
   function openSponsorTab() {
-    return Boolean(
-      window.open(
-        AD_URL,
-        "_blank",
-        "noopener,noreferrer"
-      )
+    window.open(
+      AD_URL,
+      "_blank",
+      "noopener,noreferrer"
     );
   }
 
@@ -268,24 +268,19 @@
     }
 
     interstitialShown = true;
-
-    // Catat apakah video sedang berjalan.
     resumeAfterAd = !video.paused;
 
-    // Jeda video.
     video.pause();
 
-    // Tampilkan popup.
     adModal.hidden = false;
 
     document.body.classList.add("ad-open");
 
-    // Fokus ke tombol konfirmasi.
     if (closeAdButton) {
       closeAdButton.focus();
     }
 
-    console.log("VIDOY: Interstitial popup ditampilkan.");
+    console.log("VIDOY: Interstitial ditampilkan.");
   }
 
   // Tutup popup dan lanjutkan video.
@@ -297,52 +292,47 @@
     document.body.classList.remove("ad-open");
 
     const shouldResume = resumeAfterAd;
-
     resumeAfterAd = false;
 
     if (shouldResume && video && !video.ended) {
-      video.play().catch((error) => {
-        console.warn(
-          "Video membutuhkan interaksi pengguna untuk dilanjutkan:",
-          error
-        );
-      });
+      video.play().catch(() => {});
     }
   }
 
   configureAdLinks();
 
-  // Tombol konfirmasi.
-  if (closeAdButton) {
-    closeAdButton.addEventListener(
-      "click",
-      closeAdInterstitial
-    );
-  }
-
-  // Klik area luar popup.
+  // KLIK DI SELURUH AREA POPUP
   if (adModal) {
-    adModal.addEventListener("click", (event) => {
-      if (event.target === adModal) {
+    adModal.addEventListener("click", function(event) {
+
+      // Tombol konfirmasi:
+      // buka iklan lalu tutup popup dan lanjutkan video.
+      if (event.target.closest("#closeAdButton")) {
+        event.preventDefault();
+
+        openSponsorTab();
         closeAdInterstitial();
+
+        return;
       }
+
+      // Link iklan:
+      // biarkan link HTML membuka iklan secara normal.
+      if (event.target.closest("#interstitialAdLink")) {
+        return;
+      }
+
+      // Area lain, termasuk kotak popup dan
+      // latar belakang gelap:
+      // buka iklan tetapi popup tetap tampil.
+      openSponsorTab();
+
     });
   }
 
-  // Tombol Escape.
-  document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      adModal &&
-      !adModal.hidden
-    ) {
-      closeAdInterstitial();
-    }
-  });
+  // Escape tidak menutup popup.
+  // Pengguna harus menekan tombol konfirmasi.
 
-  // ==========================================
-  // EXIT INTENT PLAYER
-  // ==========================================
 
   let exitIntentShown = false;
   let allowBrowserExit = false;
