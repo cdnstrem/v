@@ -105,6 +105,7 @@
     }
   }
 
+  
   // ==========================================
   // MEMBACA LINK VIDEY
   // ==========================================
@@ -122,23 +123,66 @@
 
     const host = parsed.hostname.toLowerCase();
 
+    // Link halaman Videy dan CDN Videy
+    const allowedHosts = [
+      "videy.co",
+      "www.videy.co",
+      "cdn.videy.co",
+      "cdn2.videy.co"
+    ];
+
+    if (!allowedHosts.includes(host)) {
+      return null;
+    }
+
+    let id = "";
+
+    // Format:
+    // https://videy.co/CIvRox3L1
     if (
-      host !== "videy.co" &&
-      host !== "www.videy.co"
+      host === "videy.co" ||
+      host === "www.videy.co"
     ) {
-      return null;
+      const path = parsed.pathname
+        .split("/")
+        .filter(Boolean);
+
+      if (path.length === 1) {
+        id = path[0];
+      } else if (
+        path.length === 1 &&
+        path[0] === "v"
+      ) {
+        id =
+          parsed.searchParams.get("v") ||
+          parsed.searchParams.get("id") ||
+          "";
+      } else if (
+        path.length === 1 &&
+        path[0].endsWith(".mp4")
+      ) {
+        id = path[0];
+      } else {
+        return null;
+      }
+
+    } else {
+      // Format:
+      // https://cdn2.videy.co/gOQcqLDg1.mp4
+
+      const filename = parsed.pathname
+        .split("/")
+        .filter(Boolean)
+        .pop() || "";
+
+      id = filename;
     }
 
-    // Mendukung /v dan /v/
-    if (!/^\/v\/?$/.test(parsed.pathname)) {
-      return null;
-    }
+    // Hilangkan ekstensi MP4
+    id = id.replace(/\.mp4$/i, "");
 
-    const id =
-      parsed.searchParams.get("id") ||
-      parsed.searchParams.get("v");
-
-    if (!id || !/^[a-zA-Z0-9_-]{3,80}$/.test(id)) {
+    // Validasi ID
+    if (!/^[a-zA-Z0-9_-]{3,80}$/.test(id)) {
       return null;
     }
 
@@ -148,6 +192,7 @@
   function createPlayerUrl(id) {
     return BASE_URL + "?v=" + encodeURIComponent(id);
   }
+
 
   // ==========================================
   // IKLAN
