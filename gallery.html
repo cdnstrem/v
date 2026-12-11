@@ -235,7 +235,7 @@ main {
     card.className = "card";
 
     const link = document.createElement("a");
-    link.href = `./v/?v=${encodeURIComponent(id)}`;
+    link.href = `/?v=${encodeURIComponent(id)}`;
     link.setAttribute("aria-label", `Putar video ${number}`);
 
     const fallback = document.createElement("div");
