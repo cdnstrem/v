@@ -186,3 +186,15 @@ input:focus { border-color: var(--pink); box-shadow: 0 0 0 3px #ff3f9b20; }
   .home-view { align-items: start; padding-top: 38px; }
   .generator > h1 { font-size: 34px; }
 }
+/* Link menuju galeri */
+.gallery-link {
+  display: inline-block;
+  margin: -12px 0 20px;
+  color: #ff65ad;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.gallery-link:hover {
+  text-decoration: underline;
+}
