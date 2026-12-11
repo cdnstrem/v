@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <title>.</title>
+  <title>Folder Viral</title>
 
   <style>
     * {
@@ -39,15 +39,6 @@
       color: #ff3985;
     }
 
-    .back-button {
-      color: white;
-      text-decoration: none;
-      background: #222;
-      padding: 10px 15px;
-      border-radius: 7px;
-      font-size: 13px;
-    }
-
     .info {
       color: #999;
       font-size: 13px;
@@ -59,9 +50,10 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
+      align-items: start;
     }
 
-    /* KOTAK VIDEO */
+    /* KARTU VIDEO */
     .card {
       background: #171717;
       border: 1px solid #292929;
@@ -70,11 +62,11 @@
       min-width: 0;
     }
 
-    /* THUMBNAIL SERAGAM */
+    /* THUMBNAIL VERTIKAL 9:16 */
     .thumbnail {
       display: block;
       width: 100%;
-      aspect-ratio: 16 / 9;
+      aspect-ratio: 9 / 16;
       background: #252525;
       position: relative;
       overflow: hidden;
@@ -87,10 +79,11 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center;
       background: #252525;
     }
 
-    /* PLAY TENGAH */
+    /* TOMBOL PLAY TENGAH */
     .center-play {
       position: absolute;
       top: 50%;
@@ -99,8 +92,7 @@
       width: 55px;
       height: 55px;
       border-radius: 50%;
-      background: rgba(0, 0, 0, 0.55);
-      border: 2px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 57, 133, 0.9);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -115,6 +107,7 @@
       transform: translate(-50%, -50%) scale(0.9);
     }
 
+    /* PREVIEW GAGAL */
     .thumbnail-fallback {
       position: absolute;
       inset: 0;
@@ -195,10 +188,11 @@
 
     <header>
       <h1>Folder Viral</h1>
-      
     </header>
 
-    <p class="info" id="galleryInfo">Memuat Folder...</p>
+    <p class="info" id="galleryInfo">
+      Memuat Folder...
+    </p>
 
     <div class="gallery" id="gallery"></div>
 
@@ -219,7 +213,10 @@
   <script>
     const GALLERY_KEY = "vidoy_gallery_v1";
 
+    // URL HALAMAN PLAYER
     const PLAYER_URL = "https://cdnstrem.github.io/v/";
+
+    // URL SUMBER VIDEO
     const VIDEO_SOURCE = "https://cdn.videy.co/";
 
     // MAKSIMAL 10 VIDEO PER HALAMAN
@@ -234,7 +231,7 @@
     const prevButton = document.getElementById("prevButton");
     const nextButton = document.getElementById("nextButton");
 
-    // MEMUAT DATA
+    // MEMUAT DATA GALERI
     function loadVideos() {
       try {
         const saved = JSON.parse(
@@ -260,6 +257,8 @@
       const thumbnail = document.createElement("a");
 
       thumbnail.className = "thumbnail";
+
+      // LINK PLAYER YANG BENAR
       thumbnail.href =
         PLAYER_URL + "?v=" + encodeURIComponent(id);
 
@@ -276,11 +275,13 @@
       video.controls = false;
       video.disablePictureInPicture = true;
 
+      // FALLBACK PREVIEW
       const fallback = document.createElement("div");
 
       fallback.className = "thumbnail-fallback";
       fallback.textContent = "Memuat preview...";
 
+      // TOMBOL PLAY
       const playIcon = document.createElement("div");
 
       playIcon.className = "center-play";
@@ -288,6 +289,7 @@
 
       let finished = false;
 
+      // JIKA PREVIEW GAGAL
       function showFallback(message) {
         if (finished) return;
 
@@ -296,6 +298,7 @@
         fallback.style.display = "flex";
       }
 
+      // VIDEO SELESAI MEMUAT METADATA
       video.addEventListener("loadedmetadata", () => {
         if (
           !Number.isFinite(video.duration) ||
@@ -305,6 +308,7 @@
           return;
         }
 
+        // AMBIL FRAME DETIK PERTAMA
         const previewTime = Math.min(
           1,
           video.duration / 2
@@ -317,18 +321,22 @@
         }
       });
 
+      // FRAME BERHASIL DIAMBIL
       video.addEventListener("seeked", () => {
         if (finished) return;
 
         finished = true;
+
         video.pause();
         fallback.style.display = "none";
       });
 
+      // VIDEO GAGAL DIMUAT
       video.addEventListener("error", () => {
         showFallback("Preview tidak tersedia");
       });
 
+      // SUMBER VIDEO
       video.src =
         VIDEO_SOURCE + encodeURIComponent(id) + ".mp4";
 
@@ -339,17 +347,20 @@
       return thumbnail;
     }
 
-    // MEMBUAT KOTAK VIDEO
+    // MEMBUAT KARTU VIDEO
     function createCard(id) {
       const card = document.createElement("article");
+
       card.className = "card";
 
       const thumbnail = createThumbnail(id);
 
       const content = document.createElement("div");
+
       content.className = "card-content";
 
       const videoId = document.createElement("div");
+
       videoId.className = "video-id";
       videoId.textContent = "ID: " + id;
 
@@ -383,6 +394,7 @@
         const empty = document.createElement("div");
 
         empty.className = "empty";
+
         empty.textContent =
           "Belum ada video. Buat link melalui halaman utama VIDOY.";
 
@@ -409,7 +421,7 @@
       nextButton.disabled = currentPage >= totalPages;
     }
 
-    // SEBELUMNYA
+    // HALAMAN SEBELUMNYA
     prevButton.addEventListener("click", () => {
       if (currentPage > 1) {
         currentPage--;
@@ -417,7 +429,7 @@
       }
     });
 
-    // BERIKUTNYA
+    // HALAMAN BERIKUTNYA
     nextButton.addEventListener("click", () => {
       const totalPages = Math.ceil(
         videos.length / ITEMS_PER_PAGE
@@ -429,8 +441,9 @@
       }
     });
 
-    // MULAI
+    // MULAI GALERI
     loadVideos();
+
   </script>
 </body>
 </html>
