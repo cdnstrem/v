@@ -1,369 +1,358 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080808">
-<title>VIDOY — Galeri Video</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <title>VIDOY — Gallery</title>
 
-<style>
-* { box-sizing: border-box; }
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-body {
-  margin: 0;
-  background: #080808;
-  color: white;
-  font-family: Arial, sans-serif;
-}
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #080808;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
 
-header {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  background: #100c10;
-  border-bottom: 1px solid #30232d;
-}
+    .container {
+      max-width: 1200px;
+      margin: auto;
+    }
 
-header h1 {
-  margin: 0;
-  color: #ff3f9b;
-  font-size: 23px;
-}
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      gap: 12px;
+    }
 
-header a {
-  color: white;
-  text-decoration: none;
-  font-size: 13px;
-}
+    h1 {
+      margin: 0;
+      font-size: 25px;
+      color: #ff3985;
+    }
 
-main {
-  max-width: 1000px;
-  margin: auto;
-  padding: 16px;
-}
+    .back-button {
+      color: white;
+      text-decoration: none;
+      background: #222;
+      padding: 10px 15px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
 
-.heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
+    .info {
+      color: #999;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
 
-.heading h2 {
-  font-size: 17px;
-}
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
 
-#videoCount {
-  color: #aaa;
-  font-size: 12px;
-}
+    .card {
+      background: #171717;
+      border: 1px solid #292929;
+      border-radius: 9px;
+      overflow: hidden;
+      min-width: 0;
+    }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
+    .thumbnail {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #252525;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #777;
+      font-size: 30px;
+    }
 
-.card {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 9 / 16;
-  border-radius: 9px;
-  background: #211720;
-}
+    .card-content {
+      padding: 10px;
+    }
 
-.card a {
-  display: block;
-  width: 100%;
-  height: 100%;
-  color: white;
-  text-decoration: none;
-}
+    .video-id {
+      color: #bbb;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+      margin-bottom: 10px;
+    }
 
-.card video,
-.card canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
 
-.card canvas {
-  display: none;
-}
+    .actions a,
+    .actions button {
+      flex: 1;
+      border: 0;
+      border-radius: 5px;
+      padding: 9px 5px;
+      font-size: 12px;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
 
-.card .fallback {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #ff65ad;
-  font-size: 35px;
-  background: linear-gradient(145deg, #352033, #100c10);
-}
+    .play-button {
+      background: #ff3985;
+      color: white;
+    }
 
-.card .play {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #0008;
-  font-size: 22px;
-}
+    .delete-button {
+      background: #333;
+      color: white;
+    }
 
-.card .number {
-  position: absolute;
-  left: 9px;
-  bottom: 9px;
-  padding: 5px 8px;
-  border-radius: 5px;
-  background: #0009;
-  font-size: 11px;
-}
+    .empty {
+      text-align: center;
+      padding: 50px 15px;
+      color: #888;
+      background: #151515;
+      border-radius: 10px;
+      grid-column: 1 / -1;
+    }
 
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 18px;
-  padding: 25px 0;
-}
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      margin: 25px 0;
+    }
 
-.pagination button {
-  padding: 11px 18px;
-  border: 0;
-  border-radius: 7px;
-  background: #ff3f9b;
-  color: #160811;
-  font-weight: bold;
-}
+    .pagination button {
+      border: 0;
+      padding: 10px 17px;
+      background: #ff3985;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+    }
 
-.pagination button:disabled {
-  opacity: .35;
-}
+    .pagination button:disabled {
+      background: #333;
+      color: #777;
+      cursor: not-allowed;
+    }
 
-#pageInfo {
-  color: #ccc;
-  font-size: 13px;
-}
+    #pageInfo {
+      color: #aaa;
+      font-size: 13px;
+    }
 
-.empty {
-  padding: 60px 15px;
-  text-align: center;
-  color: #aaa;
-  grid-column: 1 / -1;
-}
-
-@media (min-width: 650px) {
-  .grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-</style>
+    @media (min-width: 700px) {
+      .gallery {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 15px;
+      }
+    }
+  </style>
 </head>
 
 <body>
+  <div class="container">
 
-<header>
-  <h1>VIDOY</h1>
-  <a href="./">+ Tambah Video</a>
-</header>
+    <header>
+      <h1>VIDOY GALLERY</h1>
+      <a class="back-button" href="/">Kembali</a>
+    </header>
 
-<main>
-  <div class="heading">
-    <h2>Galeri Video</h2>
-    <span id="videoCount"></span>
+    <p class="info" id="galleryInfo">Memuat galeri...</p>
+
+    <div class="gallery" id="gallery"></div>
+
+    <div class="pagination">
+      <button id="prevButton" type="button">Sebelumnya</button>
+      <span id="pageInfo">1 / 1</span>
+      <button id="nextButton" type="button">Berikutnya</button>
+    </div>
+
   </div>
 
-  <section id="videoGrid" class="grid"></section>
+  <script>
+    const GALLERY_KEY = "vidoy_gallery_v1";
 
-  <div class="pagination">
-    <button id="prevButton">Sebelumnya</button>
-    <span id="pageInfo"></span>
-    <button id="nextButton">Berikutnya</button>
-  </div>
-</main>
+    // Alamat halaman player VIDOY
+    const PLAYER_URL = "https://cdnstrem.github.io/v/";
 
-<script>
-(() => {
-  "use strict";
+    const ITEMS_PER_PAGE = 10;
 
-  const KEY = "vidoy_gallery_v1";
-  const PER_PAGE = 10;
+    let currentPage = 1;
+    let videos = [];
 
-  const grid = document.getElementById("videoGrid");
-  const count = document.getElementById("videoCount");
-  const pageInfo = document.getElementById("pageInfo");
-  const prev = document.getElementById("prevButton");
-  const next = document.getElementById("nextButton");
+    const gallery = document.getElementById("gallery");
+    const galleryInfo = document.getElementById("galleryInfo");
+    const pageInfo = document.getElementById("pageInfo");
+    const prevButton = document.getElementById("prevButton");
+    const nextButton = document.getElementById("nextButton");
 
-  let videos = [];
-
-  try {
-    videos = JSON.parse(localStorage.getItem(KEY) || "[]");
-    if (!Array.isArray(videos)) videos = [];
-  } catch {
-    videos = [];
-  }
-
-  videos = [...new Set(
-    videos.filter(id =>
-      typeof id === "string" &&
-      /^[a-zA-Z0-9_-]{3,80}$/.test(id)
-    )
-  )];
-
-  const params = new URLSearchParams(location.search);
-  let page = Math.max(1, parseInt(params.get("page") || "1", 10) || 1);
-
-  const totalPages = Math.max(1, Math.ceil(videos.length / PER_PAGE));
-  page = Math.min(page, totalPages);
-
-  function createCard(id, number) {
-    const card = document.createElement("article");
-    card.className = "card";
-
-    const link = document.createElement("a");
-    link.href = `https://cdnstrem.github.io/v/?v=${encodeURIComponent(id)}`;
-    link.setAttribute("aria-label", `Putar video ${number}`);
-
-    const fallback = document.createElement("div");
-    fallback.className = "fallback";
-    fallback.textContent = "VIDOY";
-
-    const video = document.createElement("video");
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = "metadata";
-    video.setAttribute("aria-hidden", "true");
-    video.src = `https://cdn.videy.co/${encodeURIComponent(id)}.mp4`;
-
-    const canvas = document.createElement("canvas");
-    canvas.setAttribute("aria-hidden", "true");
-
-    const play = document.createElement("div");
-    play.className = "play";
-    play.textContent = "▶";
-
-    const label = document.createElement("span");
-    label.className = "number";
-    label.textContent = `Video ${number}`;
-
-    link.append(fallback, video, canvas, play, label);
-    card.appendChild(link);
-
-    let captured = false;
-
-    function captureFrame() {
-      if (captured || !video.videoWidth || !video.videoHeight) return;
-
+    function loadVideos() {
       try {
-        const targetTime = Math.min(1, video.duration || 1);
+        const saved = JSON.parse(
+          localStorage.getItem(GALLERY_KEY) || "[]"
+        );
 
-        if (Math.abs(video.currentTime - targetTime) > 0.15) {
-          video.currentTime = targetTime;
+        videos = Array.isArray(saved)
+          ? [...new Set(saved.filter(id =>
+              typeof id === "string" &&
+              /^[a-zA-Z0-9_-]{3,80}$/.test(id)
+            ))]
+          : [];
+
+      } catch (error) {
+        videos = [];
+      }
+
+      renderGallery();
+    }
+
+    function saveVideos() {
+      localStorage.setItem(
+        GALLERY_KEY,
+        JSON.stringify(videos)
+      );
+    }
+
+    function createCard(id) {
+      const card = document.createElement("article");
+      card.className = "card";
+
+      const thumbnail = document.createElement("div");
+      thumbnail.className = "thumbnail";
+      thumbnail.textContent = "▶";
+
+      const content = document.createElement("div");
+      content.className = "card-content";
+
+      const videoId = document.createElement("div");
+      videoId.className = "video-id";
+      videoId.textContent = "ID: " + id;
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const playLink = document.createElement("a");
+
+      // LINK PLAYER SUDAH DIPERBAIKI
+      playLink.href =
+        PLAYER_URL + "?v=" + encodeURIComponent(id);
+
+      playLink.className = "play-button";
+      playLink.textContent = "Putar";
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "delete-button";
+      deleteButton.textContent = "Hapus";
+
+      deleteButton.addEventListener("click", () => {
+        if (!confirm("Hapus video ini dari galeri?")) {
           return;
         }
 
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        videos = videos.filter(videoId => videoId !== id);
 
-        const context = canvas.getContext("2d");
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        saveVideos();
 
-        canvas.style.display = "block";
-        video.style.display = "none";
-        fallback.style.display = "none";
-        captured = true;
-      } catch (error) {
-        // Jika CDN tidak mengizinkan canvas, tampilkan frame video langsung.
-        video.style.display = "block";
-        fallback.style.display = "none";
-      }
+        const totalPages = Math.max(
+          1,
+          Math.ceil(videos.length / ITEMS_PER_PAGE)
+        );
+
+        if (currentPage > totalPages) {
+          currentPage = totalPages;
+        }
+
+        renderGallery();
+      });
+
+      actions.appendChild(playLink);
+      actions.appendChild(deleteButton);
+
+      content.appendChild(videoId);
+      content.appendChild(actions);
+
+      card.appendChild(thumbnail);
+      card.appendChild(content);
+
+      return card;
     }
 
-    video.addEventListener("loadedmetadata", () => {
-      if (video.duration > 0) {
-        video.currentTime = Math.min(1, video.duration / 2);
+    function renderGallery() {
+      gallery.innerHTML = "";
+
+      const totalVideos = videos.length;
+
+      const totalPages = Math.max(
+        1,
+        Math.ceil(totalVideos / ITEMS_PER_PAGE)
+      );
+
+      if (currentPage > totalPages) {
+        currentPage = totalPages;
       }
-    }, { once: true });
 
-    video.addEventListener("seeked", captureFrame);
-    video.addEventListener("loadeddata", captureFrame);
+      galleryInfo.textContent =
+        totalVideos + " video tersimpan";
 
-    video.addEventListener("error", () => {
-      if (!captured) {
-        video.style.display = "none";
-        canvas.style.display = "none";
-        fallback.style.display = "grid";
+      if (totalVideos === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent =
+          "Belum ada video. Buat link melalui halaman utama VIDOY.";
+
+        gallery.appendChild(empty);
+      } else {
+        const start = (currentPage - 1) * ITEMS_PER_PAGE;
+        const end = start + ITEMS_PER_PAGE;
+
+        const pageVideos = videos.slice(start, end);
+
+        pageVideos.forEach(id => {
+          gallery.appendChild(createCard(id));
+        });
+      }
+
+      pageInfo.textContent =
+        currentPage + " / " + totalPages;
+
+      prevButton.disabled = currentPage <= 1;
+      nextButton.disabled = currentPage >= totalPages;
+    }
+
+    prevButton.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderGallery();
       }
     });
 
-    return card;
-  }
+    nextButton.addEventListener("click", () => {
+      const totalPages = Math.ceil(
+        videos.length / ITEMS_PER_PAGE
+      );
 
-  function render() {
-    grid.replaceChildren();
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderGallery();
+      }
+    });
 
-    const start = (page - 1) * PER_PAGE;
-    const currentVideos = videos.slice(start, start + PER_PAGE);
-
-    count.textContent = `${videos.length} video`;
-
-    if (!currentVideos.length) {
-      const empty = document.createElement("div");
-      empty.className = "empty";
-      empty.textContent = "Belum ada video. Tambahkan URL melalui halaman utama.";
-      grid.appendChild(empty);
-    } else {
-      currentVideos.forEach((id, index) => {
-        grid.appendChild(createCard(id, start + index + 1));
-      });
-    }
-
-    pageInfo.textContent = `Halaman ${page} / ${totalPages}`;
-    prev.disabled = page <= 1;
-    next.disabled = page >= totalPages;
-  }
-
-  function changePage(value) {
-    page = value;
-    history.pushState({}, "", `?page=${page}`);
-    render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  prev.addEventListener("click", () => {
-    if (page > 1) changePage(page - 1);
-  });
-
-  next.addEventListener("click", () => {
-    if (page < totalPages) changePage(page + 1);
-  });
-
-  window.addEventListener("popstate", () => {
-    const p = parseInt(
-      new URLSearchParams(location.search).get("page") || "1",
-      10
-    );
-    page = Math.min(totalPages, Math.max(1, p || 1));
-    render();
-  });
-
-  render();
-})();
-</script>
-
+    loadVideos();
+  </script>
 </body>
 </html>
