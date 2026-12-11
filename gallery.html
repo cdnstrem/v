@@ -54,12 +54,14 @@
       margin-bottom: 20px;
     }
 
+    /* GRID GALERI */
     .gallery {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
 
+    /* KOTAK VIDEO */
     .card {
       background: #171717;
       border: 1px solid #292929;
@@ -68,7 +70,7 @@
       min-width: 0;
     }
 
-    /* THUMBNAIL */
+    /* THUMBNAIL SERAGAM */
     .thumbnail {
       display: block;
       width: 100%;
@@ -88,7 +90,7 @@
       background: #252525;
     }
 
-    /* TOMBOL PLAY TENGAH */
+    /* PLAY TENGAH */
     .center-play {
       position: absolute;
       top: 50%;
@@ -127,7 +129,7 @@
       z-index: 1;
     }
 
-    /* INFORMASI VIDEO */
+    /* ID VIDEO */
     .card-content {
       padding: 10px;
     }
@@ -136,29 +138,7 @@
       color: #bbb;
       font-size: 12px;
       overflow-wrap: anywhere;
-      margin-bottom: 10px;
-    }
-
-    /* TOMBOL HAPUS */
-    .actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .delete-button {
-      width: 100%;
-      border: 0;
-      border-radius: 5px;
-      padding: 9px 5px;
-      font-size: 12px;
       text-align: center;
-      cursor: pointer;
-      background: #333;
-      color: white;
-    }
-
-    .delete-button:active {
-      background: #555;
     }
 
     /* GALERI KOSONG */
@@ -200,6 +180,7 @@
       font-size: 13px;
     }
 
+    /* DESKTOP */
     @media (min-width: 700px) {
       .gallery {
         grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -238,12 +219,10 @@
   <script>
     const GALLERY_KEY = "vidoy_gallery_v1";
 
-    // URL halaman player VIDOY
     const PLAYER_URL = "https://cdnstrem.github.io/v/";
-
-    // URL sumber video Videy
     const VIDEO_SOURCE = "https://cdn.videy.co/";
 
+    // MAKSIMAL 10 VIDEO PER HALAMAN
     const ITEMS_PER_PAGE = 10;
 
     let currentPage = 1;
@@ -255,7 +234,7 @@
     const prevButton = document.getElementById("prevButton");
     const nextButton = document.getElementById("nextButton");
 
-    // MEMUAT DATA GALERI
+    // MEMUAT DATA
     function loadVideos() {
       try {
         const saved = JSON.parse(
@@ -276,21 +255,11 @@
       renderGallery();
     }
 
-    // MENYIMPAN DATA GALERI
-    function saveVideos() {
-      localStorage.setItem(
-        GALLERY_KEY,
-        JSON.stringify(videos)
-      );
-    }
-
-    // MEMBUAT THUMBNAIL VIDEO
+    // MEMBUAT THUMBNAIL
     function createThumbnail(id) {
-      // Thumbnail sekaligus menjadi link player
       const thumbnail = document.createElement("a");
 
       thumbnail.className = "thumbnail";
-
       thumbnail.href =
         PLAYER_URL + "?v=" + encodeURIComponent(id);
 
@@ -307,13 +276,11 @@
       video.controls = false;
       video.disablePictureInPicture = true;
 
-      // TULISAN JIKA PREVIEW GAGAL
       const fallback = document.createElement("div");
 
       fallback.className = "thumbnail-fallback";
       fallback.textContent = "Memuat preview...";
 
-      // TOMBOL PLAY DI TENGAH
       const playIcon = document.createElement("div");
 
       playIcon.className = "center-play";
@@ -325,12 +292,10 @@
         if (finished) return;
 
         finished = true;
-
         fallback.textContent = message;
         fallback.style.display = "flex";
       }
 
-      // VIDEO BERHASIL DIMUAT
       video.addEventListener("loadedmetadata", () => {
         if (
           !Number.isFinite(video.duration) ||
@@ -340,7 +305,6 @@
           return;
         }
 
-        // Ambil frame sekitar detik pertama
         const previewTime = Math.min(
           1,
           video.duration / 2
@@ -353,18 +317,14 @@
         }
       });
 
-      // FRAME THUMBNAIL BERHASIL DIAMBIL
       video.addEventListener("seeked", () => {
         if (finished) return;
 
         finished = true;
-
         video.pause();
-
         fallback.style.display = "none";
       });
 
-      // VIDEO GAGAL DIMUAT
       video.addEventListener("error", () => {
         showFallback("Preview tidak tersedia");
       });
@@ -379,62 +339,21 @@
       return thumbnail;
     }
 
-    // MEMBUAT KARTU VIDEO
+    // MEMBUAT KOTAK VIDEO
     function createCard(id) {
       const card = document.createElement("article");
-
       card.className = "card";
 
-      // Thumbnail yang bisa langsung diklik
       const thumbnail = createThumbnail(id);
 
       const content = document.createElement("div");
-
       content.className = "card-content";
 
       const videoId = document.createElement("div");
-
       videoId.className = "video-id";
       videoId.textContent = "ID: " + id;
 
-      const actions = document.createElement("div");
-
-      actions.className = "actions";
-
-      // TOMBOL HAPUS
-      const deleteButton = document.createElement("button");
-
-      deleteButton.type = "button";
-      deleteButton.className = "delete-button";
-      deleteButton.textContent = "Hapus";
-
-      deleteButton.addEventListener("click", () => {
-        if (!confirm("Hapus video ini dari galeri?")) {
-          return;
-        }
-
-        videos = videos.filter(
-          videoId => videoId !== id
-        );
-
-        saveVideos();
-
-        const totalPages = Math.max(
-          1,
-          Math.ceil(videos.length / ITEMS_PER_PAGE)
-        );
-
-        if (currentPage > totalPages) {
-          currentPage = totalPages;
-        }
-
-        renderGallery();
-      });
-
-      actions.appendChild(deleteButton);
-
       content.appendChild(videoId);
-      content.appendChild(actions);
 
       card.appendChild(thumbnail);
       card.appendChild(content);
@@ -464,7 +383,6 @@
         const empty = document.createElement("div");
 
         empty.className = "empty";
-
         empty.textContent =
           "Belum ada video. Buat link melalui halaman utama VIDOY.";
 
@@ -488,12 +406,10 @@
         currentPage + " / " + totalPages;
 
       prevButton.disabled = currentPage <= 1;
-
-      nextButton.disabled =
-        currentPage >= totalPages;
+      nextButton.disabled = currentPage >= totalPages;
     }
 
-    // HALAMAN SEBELUMNYA
+    // SEBELUMNYA
     prevButton.addEventListener("click", () => {
       if (currentPage > 1) {
         currentPage--;
@@ -501,7 +417,7 @@
       }
     });
 
-    // HALAMAN BERIKUTNYA
+    // BERIKUTNYA
     nextButton.addEventListener("click", () => {
       const totalPages = Math.ceil(
         videos.length / ITEMS_PER_PAGE
@@ -513,9 +429,8 @@
       }
     });
 
-    // MULAI GALERI
+    // MULAI
     loadVideos();
-
   </script>
 </body>
 </html>
