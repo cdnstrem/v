@@ -7,13 +7,38 @@
 
   const BASE_URL = "https://cdnstrem.github.io/v/";
   const AD_URL = "https://auctionr.org/4/d3ab6e762a2aa1527137e9278abef42f";
+
   const AD_TRIGGER_PERCENT = 5;
   const GALLERY_KEY = "vidoy_gallery_v1";
 
-  const $ = id => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
+
+  // ==========================================
+  // PEMETAAN CDN
+  // ==========================================
+
+  const DOMAIN_MAP = {
+    "cdn2.silcedrive.online": "cdn.slicedrive.com",
+    "cdn2.vld7me.com": "cdn2.videy.co",
+    "vidfree.bid": "assets.dofiles.net",
+    "cdn2.vid4rne.com": "cdn.aceimg.com"
+  };
+
+  const ALLOWED_VIDEO_HOSTS = new Set([
+    "cdn.videy.co",
+    "cdn2.videy.co",
+    "cdn.slicedrive.com",
+    "assets.dofiles.net",
+    "cdn.aceimg.com"
+  ]);
+
+  // ==========================================
+  // ELEMENT HTML
+  // ==========================================
 
   const homeView = $("homeView");
   const playerView = $("playerView");
+
   const form = $("linkForm");
   const input = $("videyUrl");
   const resultBox = $("resultBox");
@@ -49,6 +74,9 @@
   const bannerAdLink = $("bannerAdLink");
   const interstitialAdLink = $("interstitialAdLink");
 
+  const exitAdModal = $("exitAdModal");
+  const dismissExitAdButton = $("dismissExitAdButton");
+
   const browserGate = $("browserGate");
   const browserGateMessage = $("browserGateMessage");
   const openChromeButton = $("openChromeButton");
@@ -57,79 +85,66 @@
   const browserGateStatus = $("browserGateStatus");
 
   if (!homeView || !playerView || !form || !input || !video) {
-    console.error("VIDOY INIT ERROR", {
+    console.error("VIDOY: Elemen HTML utama tidak ditemukan.", {
       file: "script.js",
-      location: "initialization",
       homeView: !!homeView,
       playerView: !!playerView,
       form: !!form,
       input: !!input,
       video: !!video,
-      error: new Error("Elemen HTML utama tidak ditemukan.")
+      sessionStatus: "browser localStorage/sessionStorage tidak digunakan untuk sesi player"
     });
     return;
   }
 
   // ==========================================
-  // PEMETAAN DOMAIN CDN
+  // DIAGNOSTIK
   // ==========================================
 
-  const DOMAIN_MAP = {
-    "cdn2.silcedrive.online": "cdn.slicedrive.com",
-    "cdn2.vld7me.com": "cdn2.videy.co",
-    "vidfree.bid": "assets.dofiles.net",
-    "cdn2.vid4rne.com": "cdn.aceimg.com"
-  };
-
-  const ALLOWED_HOSTS = [
-    "videy.co",
-    "www.videy.co",
-    "cdn.videy.co",
-    "cdn2.videy.co",
-    "cdn.slicedrive.com",
-    "cdn2.silcedrive.online",
-    "cdn2.vld7me.com",
-    "vidfree.bid",
-    "assets.dofiles.net",
-    "cdn2.vid4rne.com",
-    "cdn.aceimg.com"
-  ];
-
-  function isAllowedHost(host) {
-    host = host.toLowerCase();
-
-    return ALLOWED_HOSTS.includes(host);
+  function diagnostic(label, detail) {
+    console.log("[VIDOY DIAGNOSTIC]", {
+      label,
+      detail,
+      page: location.href,
+      timestamp: new Date().toISOString()
+    });
   }
 
+  window.addEventListener("error", (event) => {
+    console.error("[VIDOY JS ERROR]", {
+      message: event.message,
+      filename: event.filename,
+      line: event.lineno,
+      column: event.colno,
+      error: event.error
+    });
+  });
+
+  window.addEventListener("unhandledrejection", (event) => {
+    console.error("[VIDOY PROMISE ERROR]", event.reason);
+  });
+
   // ==========================================
-  // MEMPROSES URL VIDEO
+  // NORMALISASI URL VIDEO
   // ==========================================
 
-  function parseVideoUrl(rawUrl) {
-    if (!rawUrl) return null;
+  function normalizeVideoUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") {
+      return null;
+    }
 
     let parsed;
 
     try {
-      let value = rawUrl.trim();
-
-      if (!/^https?:\/\//i.test(value)) {
-        value = "https://" + value;
-      }
-
-      parsed = new URL(value);
-    } catch (error) {
-      console.error("VIDOY URL PARSE ERROR", {
-        file: "script.js",
-        location: "parseVideoUrl",
-        input: rawUrl,
-        error: error.message
-      });
+      parsed = new URL(rawUrl.trim());
+    } catch {
       return null;
     }
 
-    if (parsed.protocol !== "https:" &&
-        parsed.protocol !== "http:") {
+    if (
+      parsed.protocol !== "http:" &&
+      parsed.protocol !== "https:"
+    ) {
       return null;
     }
 
@@ -137,107 +152,92 @@
       return null;
     }
 
-    const originalHost = parsed.hostname.toLowerCase();
+    let host = parsed.hostname.toLowerCase();
 
-    if (!isAllowedHost(originalHost)) {
-      return null;
+    // Domain sumber lama diarahkan ke domain tujuan.
+    if (DOMAIN_MAP[host]) {
+      host = DOMAIN_MAP[host];
+      parsed.hostname = host;
     }
 
-    // ======================================
-    // VIDEY HALAMAN BIASA
-    // ======================================
+    // Semua URL tujuan menggunakan HTTPS.
+    parsed.protocol = "https:";
+    parsed.port = "";
 
-    if (
-      originalHost === "videy.co" ||
-      originalHost === "www.videy.co"
-    ) {
-      const parts = parsed.pathname.split("/").filter(Boolean);
+    // Halaman biasa Videy:
+    // https://videy.co/VIDEO_ID
+    // https://videy.co/v?v=VIDEO_ID
+    if (host === "videy.co" || host === "www.videy.co") {
+      const parts = parsed.pathname
+        .split("/")
+        .filter(Boolean);
 
       let id = "";
 
       if (parts.length === 1 && parts[0] !== "v") {
         id = parts[0];
-      } else {
+      } else if (
+        (parts.length === 0 || (parts.length === 1 && parts[0] === "v"))
+      ) {
         id =
           parsed.searchParams.get("v") ||
           parsed.searchParams.get("id") ||
           "";
       }
 
-      if (!/^[A-Za-z0-9_-]{3,80}$/.test(id)) {
+      if (!/^[A-Za-z0-9_-]{6,30}$/.test(id)) {
         return null;
       }
 
-      return {
-        id,
-        url: "https://cdn.videy.co/" +
-          encodeURIComponent(id) + ".mp4"
-      };
+      return "https://cdn.videy.co/" +
+        encodeURIComponent(id) +
+        ".mp4";
     }
 
-    // ======================================
-    // NORMALISASI DOMAIN
-    // ======================================
-
-    const destinationHost =
-      DOMAIN_MAP[originalHost] || originalHost;
-
-    parsed.protocol = "https:";
-    parsed.hostname = destinationHost;
-    parsed.port = "";
-
-    // ======================================
-    // VALIDASI PATH MP4
-    // ======================================
-
-    const pathParts = parsed.pathname.split("/").filter(Boolean);
-
-    if (!pathParts.length) {
+    // Domain harus termasuk daftar CDN yang didukung.
+    if (!ALLOWED_VIDEO_HOSTS.has(host)) {
       return null;
     }
 
-    const filename = pathParts[pathParts.length - 1];
-
-    if (!/\.mp4$/i.test(filename)) {
+    // Hanya menerima file MP4.
+    if (!/\.mp4$/i.test(parsed.pathname)) {
       return null;
     }
 
-    // ID database untuk Dofiles harus mencakup
-    // nama folder agar mengurangi benturan ID.
-    let id = filename.replace(/\.mp4$/i, "");
-
-    if (destinationHost === "assets.dofiles.net") {
-      const folder = pathParts.length > 1
-        ? pathParts[pathParts.length - 2]
-        : "video";
-
-      id = folder + "_" + id;
-    }
-
-    id = id.replace(/[^A-Za-z0-9_-]/g, "_");
-
-    if (id.length > 30) {
-      id = id.substring(0, 30);
-    }
-
-    if (!/^[A-Za-z0-9_-]{6,30}$/.test(id)) {
-      return null;
-    }
-
-    return {
-      id,
-      url: parsed.toString()
-    };
+    return parsed.toString();
   }
 
   // ==========================================
-  // LINK PLAYER
+  // MENGAMBIL ID VIDEO DARI URL
   // ==========================================
 
-  function createPlayerUrl(item) {
-    return BASE_URL + "?v=" +
-      encodeURIComponent(item.id) +
-      "&src=" + encodeURIComponent(item.url);
+  function extractVideoId(videoUrl) {
+    try {
+      const parsed = new URL(videoUrl);
+
+      const filename = parsed.pathname
+        .split("/")
+        .filter(Boolean)
+        .pop() || "";
+
+      const id = filename.replace(/\.mp4$/i, "");
+
+      if (!/^[A-Za-z0-9_-]{6,30}$/.test(id)) {
+        return null;
+      }
+
+      return id;
+    } catch {
+      return null;
+    }
+  }
+
+  // ==========================================
+  // MEMBUAT LINK PLAYER BERBASIS URL
+  // ==========================================
+
+  function createPlayerUrl(videoUrl) {
+    return BASE_URL + "?url=" + encodeURIComponent(videoUrl);
   }
 
   // ==========================================
@@ -253,7 +253,10 @@
       const saved = Array.isArray(oldData) ? oldData : [];
 
       const merged = [
-        ...new Set([...saved, ...ids.filter(Boolean)])
+        ...new Set([
+          ...saved,
+          ...ids.filter(Boolean)
+        ])
       ];
 
       localStorage.setItem(
@@ -261,11 +264,7 @@
         JSON.stringify(merged)
       );
     } catch (error) {
-      console.error("VIDOY LOCAL STORAGE ERROR", {
-        file: "script.js",
-        location: "saveGalleryVideos/localStorage",
-        error: error.message
-      });
+      console.error("Gagal menyimpan galeri lokal:", error);
     }
 
     if (
@@ -273,22 +272,37 @@
       typeof window.VIDOY_DB.save === "function"
     ) {
       ids.forEach((id, index) => {
+        if (!id) return;
+
         const sourceUrl = sourceUrls[index] || "";
 
         Promise.resolve(
           window.VIDOY_DB.save(id, sourceUrl)
-        ).catch(error => {
-          console.error("VIDOY SUPABASE SAVE ERROR", {
-            file: "script.js",
-            location: "saveGalleryVideos",
-            videoId: id,
-            sourceUrl,
-            error: error.message || error
+        ).then((result) => {
+          if (result && result.error) {
+            throw result.error;
+          }
+
+          diagnostic("Video tersimpan di Supabase", {
+            id,
+            sourceUrl
           });
+
+        }).catch((error) => {
+          console.error(
+            "Gagal menyimpan video ke Supabase:",
+            {
+              id,
+              sourceUrl,
+              error
+            }
+          );
         });
       });
     } else {
-      console.warn("VIDOY: Supabase belum tersedia.");
+      console.warn(
+        "Supabase belum tersedia. Periksa urutan script."
+      );
     }
 
     return true;
@@ -303,7 +317,7 @@
   let sponsorOpenedOnPlay = false;
 
   function configureAdLinks() {
-    [bannerAdLink, interstitialAdLink].forEach(link => {
+    [bannerAdLink, interstitialAdLink].forEach((link) => {
       if (!link) return;
 
       link.href = AD_URL;
@@ -313,22 +327,39 @@
   }
 
   function openSponsorTab() {
-    window.open(AD_URL, "_blank", "noopener,noreferrer");
+    window.open(
+      AD_URL,
+      "_blank",
+      "noopener,noreferrer"
+    );
   }
 
   function showAdInterstitial() {
-    if (!adModal || interstitialShown || video.ended) return;
+    if (
+      !adModal ||
+      interstitialShown ||
+      video.ended
+    ) {
+      return;
+    }
 
     interstitialShown = true;
     resumeAfterAd = !video.paused;
 
     video.pause();
     adModal.hidden = false;
+
     document.body.classList.add("ad-open");
 
-    if (closeAdButton) closeAdButton.focus();
+    if (closeAdButton) {
+      closeAdButton.focus();
+    }
 
-    console.log("VIDOY: Interstitial ditampilkan.");
+    diagnostic("Interstitial ditampilkan", {
+      progress: video.duration
+        ? video.currentTime / video.duration * 100
+        : 0
+    });
   }
 
   function closeAdInterstitial() {
@@ -341,8 +372,8 @@
     resumeAfterAd = false;
 
     if (shouldResume && !video.ended) {
-      video.play().catch(error => {
-        console.warn("VIDOY RESUME ERROR:", error);
+      video.play().catch((error) => {
+        console.warn("Video gagal dilanjutkan:", error);
       });
     }
   }
@@ -350,15 +381,21 @@
   configureAdLinks();
 
   if (adModal) {
-    adModal.addEventListener("click", event => {
-      if (event.target.closest("#closeAdButton")) {
+    adModal.addEventListener("click", function(event) {
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      if (target.closest("#closeAdButton")) {
         event.preventDefault();
+
         openSponsorTab();
         closeAdInterstitial();
+
         return;
       }
 
-      if (event.target.closest("#interstitialAdLink")) {
+      if (target.closest("#interstitialAdLink")) {
         return;
       }
 
@@ -367,7 +404,7 @@
   }
 
   // ==========================================
-  // EXIT OFFER / HISTORY
+  // EXIT OFFER
   // ==========================================
 
   let exitIntentShown = false;
@@ -385,45 +422,20 @@
     if (exitGuardArmed || allowBrowserExit) return;
 
     try {
-      history.pushState({ vidoyExitGuard: true }, "", location.href);
+      history.pushState(
+        { vidoyExitGuard: true },
+        "",
+        location.href
+      );
+
       exitGuardArmed = true;
     } catch (error) {
-      console.warn("VIDOY HISTORY ERROR:", error);
+      console.warn("History API tidak tersedia:", error);
     }
   }
 
-  const exitPlayerId =
-    new URLSearchParams(location.search).get("v");
-
-  if (exitPlayerId && /^[A-Za-z0-9_-]{3,80}$/.test(exitPlayerId)) {
-    armExitHistoryGuard();
-
-    window.addEventListener("popstate", () => {
-      if (allowBrowserExit) return;
-
-      exitGuardArmed = false;
-      showExitAd();
-      armExitHistoryGuard();
-    });
-
-    document.addEventListener("mouseout", event => {
-      if (
-        exitIntentShown ||
-        event.relatedTarget !== null ||
-        event.clientY > 0
-      ) return;
-
-      if (
-        window.matchMedia("(pointer: fine)").matches &&
-        !document.hidden
-      ) {
-        showExitAd();
-      }
-    });
-  }
-
   // ==========================================
-  // FACEBOOK IN-APP BROWSER
+  // BROWSER FACEBOOK / ANDROID
   // ==========================================
 
   function isFacebookInAppBrowser() {
@@ -441,45 +453,56 @@
   }
 
   function prepareExternalBrowserLinks() {
-    if (openDefaultBrowserLink) {
-      openDefaultBrowserLink.href = currentPlayerUrl();
-    }
+    if (!openDefaultBrowserLink) return;
+
+    const url = currentPlayerUrl();
+
+    openDefaultBrowserLink.href = url;
 
     if (openChromeButton) {
       openChromeButton.hidden = !isAndroidDevice();
     }
 
-    if (!isAndroidDevice() && browserGateMessage) {
-      browserGateMessage.textContent =
-        "Pemutar video mungkin tidak berjalan dengan baik di browser dalam aplikasi Facebook. Salin tautan ini lalu buka Safari atau browser utama perangkat Anda.";
-    }
+    if (!isAndroidDevice()) {
+      if (browserGateMessage) {
+        browserGateMessage.textContent =
+          "Pemutar video mungkin tidak berjalan dengan baik di browser dalam aplikasi Facebook. Salin tautan ini, lalu buka Safari atau browser utama perangkat Anda.";
+      }
 
-    if (!isAndroidDevice() && browserGateStatus) {
-      browserGateStatus.textContent =
-        "Di iPhone/iPad: salin tautan, buka Safari, lalu tempelkan pada kolom alamat.";
+      if (browserGateStatus) {
+        browserGateStatus.textContent =
+          "Di iPhone/iPad: salin tautan, buka Safari, lalu tempelkan pada kolom alamat.";
+      }
     }
   }
 
   function openInChrome() {
     const url = currentPlayerUrl();
-    const withoutProtocol = url.replace(/^https?:\/\//i, "");
+
+    const withoutProtocol =
+      url.replace(/^https?:\/\//i, "");
+
+    const fallback = encodeURIComponent(url);
 
     const intentUrl =
       `intent://${withoutProtocol}` +
       `#Intent;scheme=https;package=com.android.chrome;` +
-      `S.browser_fallback_url=${encodeURIComponent(url)};end`;
+      `S.browser_fallback_url=${fallback};end`;
 
     location.href = intentUrl;
   }
 
   async function copyPlayerUrl() {
     try {
-      await navigator.clipboard.writeText(currentPlayerUrl());
+      await navigator.clipboard.writeText(
+        currentPlayerUrl()
+      );
 
       if (browserGateStatus) {
-        browserGateStatus.textContent = "Tautan player berhasil disalin.";
+        browserGateStatus.textContent =
+          "Tautan player berhasil disalin.";
       }
-    } catch (error) {
+    } catch {
       if (browserGateStatus) {
         browserGateStatus.textContent =
           "Salin tautan secara manual: " + currentPlayerUrl();
@@ -492,236 +515,391 @@
   }
 
   if (copyBrowserUrlButton) {
-    copyBrowserUrlButton.addEventListener("click", copyPlayerUrl);
+    copyBrowserUrlButton.addEventListener(
+      "click",
+      copyPlayerUrl
+    );
   }
 
   // ==========================================
-  // MEMBUKA PLAYER
+  // MENAMPILKAN PESAN VIDEO
   // ==========================================
 
-  function showPlayer(id) {
+  function showVideoError(message) {
+    if (messageText) {
+      messageText.textContent = message;
+    }
+
+    if (videoMessage) {
+      videoMessage.hidden = false;
+    }
+
+    if (controls) {
+      controls.hidden = true;
+    }
+
+    if (centerPlay) {
+      centerPlay.hidden = true;
+    }
+  }
+
+  // ==========================================
+  // MEMBUKA HALAMAN PLAYER
+  // ==========================================
+
+  function showPlayer() {
     homeView.hidden = true;
     playerView.hidden = false;
 
-    if (videoMessage) videoMessage.hidden = true;
+    if (videoMessage) {
+      videoMessage.hidden = true;
+    }
+
+    if (controls) {
+      controls.hidden = false;
+    }
+
+    if (centerPlay) {
+      centerPlay.hidden = false;
+    }
 
     interstitialShown = false;
     resumeAfterAd = false;
     sponsorOpenedOnPlay = false;
 
-    if (adModal) adModal.hidden = true;
+    if (adModal) {
+      adModal.hidden = true;
+    }
 
     document.body.classList.remove("ad-open");
 
     const params = new URLSearchParams(location.search);
-    const sourceParam = params.get("src");
 
-    let videoUrl = "";
+    let videoUrl = null;
 
-    if (sourceParam) {
-      const parsed = parseVideoUrl(sourceParam);
+    // Format baru: ?url=URL_MP4_LENGKAP
+    const directUrl = params.get("url");
 
-      if (!parsed || parsed.url !== sourceParam) {
-        showVideoError("URL video tidak valid atau domain tidak didukung.");
-        return;
-      }
-
-      videoUrl = parsed.url;
-    } else {
-      // Kompatibilitas link lama Videy.
-      const cdn = params.get("cdn") === "cdn2" ? "cdn2" : "cdn";
-
-      videoUrl =
-        `https://${cdn}.videy.co/${encodeURIComponent(id)}.mp4`;
+    if (directUrl) {
+      videoUrl = normalizeVideoUrl(directUrl);
     }
 
-    video.dataset.videoUrl = videoUrl;
-    video.dataset.videoId = id;
-    video.dataset.fallbackUsed = "false";
+    // Format lama: ?v=ID&cdn=cdn atau cdn2
+    if (!videoUrl) {
+      const oldId = params.get("v");
 
-    console.log("VIDOY PLAYER SOURCE", {
-      file: "script.js",
-      location: "showPlayer",
-      videoId: id,
-      source: videoUrl,
-      userAgent: navigator.userAgent,
-      sessionStatus: "browser local",
-      headersSent: "not applicable (client-side)"
-    });
+      if (
+        oldId &&
+        /^[A-Za-z0-9_-]{6,30}$/.test(oldId)
+      ) {
+        const oldCdn =
+          params.get("cdn") === "cdn2" ? "cdn2" : "cdn";
+
+        videoUrl =
+          `https://${oldCdn}.videy.co/${encodeURIComponent(oldId)}.mp4`;
+      }
+    }
+
+    if (!videoUrl) {
+      showVideoError(
+        "Link video tidak valid atau domain belum didukung."
+      );
+
+      diagnostic("URL player tidak valid", {
+        url: directUrl,
+        query: location.search
+      });
+
+      return;
+    }
+
+    const videoId = extractVideoId(videoUrl);
+
+    video.dataset.videoUrl = videoUrl;
+    video.dataset.videoId = videoId || "";
+    video.dataset.fallbackUsed = "false";
 
     video.src = videoUrl;
     video.load();
 
+    diagnostic("Player dimulai", {
+      videoUrl,
+      videoId
+    });
+
     if (isFacebookInAppBrowser()) {
       video.pause();
+
       prepareExternalBrowserLinks();
 
-      if (browserGate) browserGate.hidden = false;
-      if (openChromeButton) openChromeButton.focus();
+      if (browserGate) {
+        browserGate.hidden = false;
+      }
+
+      if (openChromeButton) {
+        openChromeButton.focus();
+      }
     } else if (browserGate) {
       browserGate.hidden = true;
     }
+
+    armExitHistoryGuard();
   }
 
-  function showVideoError(message) {
-    if (messageText) messageText.textContent = message;
-    if (videoMessage) videoMessage.hidden = false;
-    if (controls) controls.hidden = true;
-    if (centerPlay) centerPlay.hidden = true;
+  // ==========================================
+  // DETEKSI HALAMAN PLAYER
+  // ==========================================
 
-    console.error("VIDOY VIDEO ERROR", {
-      file: "script.js",
-      location: "showVideoError",
-      message,
-      videoUrl: video.currentSrc || video.src,
-      networkState: video.networkState,
-      readyState: video.readyState,
-      mediaErrorCode: video.error ? video.error.code : null
+  const params = new URLSearchParams(location.search);
+
+  const hasPlayerParameter =
+    params.has("url") || params.has("v");
+
+  if (hasPlayerParameter) {
+    showPlayer();
+  }
+
+  window.addEventListener("popstate", () => {
+    if (!hasPlayerParameter || allowBrowserExit) return;
+
+    exitGuardArmed = false;
+    showExitAd();
+    armExitHistoryGuard();
+  });
+
+  document.addEventListener("mouseout", (event) => {
+    if (
+      !hasPlayerParameter ||
+      exitIntentShown ||
+      event.relatedTarget !== null ||
+      event.clientY > 0
+    ) {
+      return;
+    }
+
+    if (
+      window.matchMedia("(pointer: fine)").matches &&
+      !document.hidden
+    ) {
+      showExitAd();
+    }
+  });
+
+  if (dismissExitAdButton) {
+    dismissExitAdButton.addEventListener("click", () => {
+      allowBrowserExit = true;
+
+      if (exitAdModal) {
+        exitAdModal.hidden = true;
+      }
+
+      history.back();
     });
   }
 
   // ==========================================
-  // DETEKSI PLAYER
+  // GENERATOR LINK SATUAN
   // ==========================================
 
-  const params = new URLSearchParams(location.search);
-  const playerId = params.get("v");
-
-  if (playerId && /^[A-Za-z0-9_-]{3,80}$/.test(playerId)) {
-    showPlayer(playerId);
-  }
-
-  // ==========================================
-  // GENERATOR SATUAN
-  // ==========================================
-
-  form.addEventListener("submit", event => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
 
     formError.textContent = "";
     copyStatus.textContent = "";
 
-    const parsed = parseVideoUrl(input.value);
+    const originalUrl = input.value.trim();
+    const videoUrl = normalizeVideoUrl(originalUrl);
 
-    if (!parsed) {
+    if (!videoUrl) {
       formError.textContent =
-        "Link tidak valid atau domain belum didukung. Periksa URL MP4 Videy/CDN.";
+        "Link tidak valid. Gunakan URL Videy atau MP4 dari CDN yang didukung.";
+
+      resultBox.hidden = true;
+
+      diagnostic("Generator menolak URL", {
+        originalUrl
+      });
+
+      return;
+    }
+
+    const id = extractVideoId(videoUrl);
+
+    if (!id) {
+      formError.textContent =
+        "ID video tidak valid atau nama file tidak sesuai.";
 
       resultBox.hidden = true;
       return;
     }
 
-    const customUrl = createPlayerUrl(parsed);
+    const customUrl = createPlayerUrl(videoUrl);
 
-    saveGalleryVideos([parsed.id], [parsed.url]);
+    saveGalleryVideos([id], [videoUrl]);
 
     resultUrl.value = customUrl;
     resultBox.hidden = false;
 
     copyStatus.textContent =
-      "Link player berhasil dibuat dan video dikirim ke galeri.";
+      "Link player berhasil dibuat.";
+
+    diagnostic("Generator berhasil", {
+      id,
+      videoUrl,
+      customUrl
+    });
   });
 
   // ==========================================
-  // GENERATOR BULK MAKSIMAL 20
+  // GENERATOR BULK MAKSIMAL 20 LINK
   // ==========================================
 
   if (bulkButton) {
     bulkButton.addEventListener("click", () => {
       const lines = bulkUrls.value
         .split(/\r?\n/)
-        .map(line => line.trim())
+        .map((line) => line.trim())
         .filter(Boolean);
 
       bulkStatus.textContent = "";
       bulkResult.hidden = true;
 
       if (!lines.length) {
-        bulkStatus.textContent = "Tempel minimal satu link video.";
+        bulkStatus.textContent =
+          "Tempel minimal satu link video.";
+
         return;
       }
 
       if (lines.length > 20) {
-        bulkStatus.textContent = "Maksimal 20 link dalam satu proses.";
+        bulkStatus.textContent =
+          "Maksimal 20 link dalam satu proses.";
+
         return;
       }
 
       const results = [];
       const ids = [];
-      const urls = [];
+      const sourceUrls = [];
       const errors = [];
 
       lines.forEach((line, index) => {
-        const parsed = parseVideoUrl(line);
+        const videoUrl = normalizeVideoUrl(line);
 
-        if (!parsed) {
-          errors.push(`Baris ${index + 1}: link tidak valid/tidak didukung`);
-        } else {
-          ids.push(parsed.id);
-          urls.push(parsed.url);
-          results.push(createPlayerUrl(parsed));
+        if (!videoUrl) {
+          errors.push(
+            `Baris ${index + 1}: URL tidak didukung atau tidak valid`
+          );
+
+          return;
         }
+
+        const id = extractVideoId(videoUrl);
+
+        if (!id) {
+          errors.push(
+            `Baris ${index + 1}: ID video tidak valid`
+          );
+
+          return;
+        }
+
+        ids.push(id);
+        sourceUrls.push(videoUrl);
+        results.push(createPlayerUrl(videoUrl));
       });
 
       if (errors.length) {
         bulkStatus.textContent = errors.join(" • ");
+
+        diagnostic("Bulk gagal validasi", {
+          errors
+        });
+
         return;
       }
 
-      saveGalleryVideos(ids, urls);
+      saveGalleryVideos(ids, sourceUrls);
 
       bulkOutput.value = results.join("\n");
       bulkResult.hidden = false;
 
       bulkStatus.textContent =
         `${results.length} link berhasil dibuat dan dikirim ke galeri.`;
+
+      diagnostic("Bulk berhasil", {
+        total: results.length,
+        ids,
+        sourceUrls
+      });
     });
   }
 
   // ==========================================
-  // SALIN BULK
+  // SALIN SEMUA LINK BULK
   // ==========================================
 
   if (copyBulkButton) {
     copyBulkButton.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(bulkOutput.value);
-        bulkStatus.textContent = "Semua link berhasil disalin.";
-      } catch (error) {
+        await navigator.clipboard.writeText(
+          bulkOutput.value
+        );
+
+        bulkStatus.textContent =
+          "Semua link berhasil disalin.";
+
+      } catch {
         bulkOutput.focus();
         bulkOutput.select();
-        bulkStatus.textContent = "Pilih hasil lalu salin secara manual.";
+
+        bulkStatus.textContent =
+          "Pilih hasil lalu salin secara manual.";
       }
     });
   }
 
   // ==========================================
-  // SALIN SATUAN
+  // SALIN LINK SATUAN
   // ==========================================
 
   if (copyButton) {
     copyButton.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(resultUrl.value);
-        copyStatus.textContent = "Link berhasil disalin.";
-      } catch (error) {
+        await navigator.clipboard.writeText(
+          resultUrl.value
+        );
+
+        copyStatus.textContent =
+          "Link berhasil disalin.";
+
+      } catch {
         resultUrl.focus();
         resultUrl.select();
+
         document.execCommand("copy");
-        copyStatus.textContent = "Salin link secara manual jika belum tersalin.";
+
+        copyStatus.textContent =
+          "Salin link secara manual jika belum tersalin.";
       }
     });
   }
 
   // ==========================================
-  // FORMAT WAKTU
+  // FORMAT WAKTU VIDEO
   // ==========================================
 
   function formatTime(seconds) {
-    if (!Number.isFinite(seconds)) return "0:00";
+    if (!Number.isFinite(seconds)) {
+      return "0:00";
+    }
 
     const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60).toString().padStart(2, "0");
+
+    const secs = Math.floor(seconds % 60)
+      .toString()
+      .padStart(2, "0");
+
     const hours = Math.floor(mins / 60);
 
     return hours
@@ -736,27 +914,63 @@
   function updatePlayState() {
     const isPaused = video.paused;
 
-    if (playIcon) playIcon.hidden = !isPaused;
-    if (pauseIcon) pauseIcon.hidden = isPaused;
-    if (centerPlay) centerPlay.hidden = !isPaused;
+    if (playIcon) {
+      playIcon.hidden = !isPaused;
+    }
+
+    if (pauseIcon) {
+      pauseIcon.hidden = isPaused;
+    }
+
+    if (centerPlay) {
+      centerPlay.hidden = !isPaused;
+    }
 
     if (playButton) {
-      playButton.setAttribute("aria-label", isPaused ? "Putar video" : "Jeda video");
-      playButton.setAttribute("aria-pressed", String(!isPaused));
-      playButton.classList.toggle("is-active", !isPaused);
+      playButton.setAttribute(
+        "aria-label",
+        isPaused ? "Putar video" : "Jeda video"
+      );
+
+      playButton.setAttribute(
+        "aria-pressed",
+        String(!isPaused)
+      );
+
+      playButton.classList.toggle(
+        "is-active",
+        !isPaused
+      );
     }
   }
 
   function updateVolumeState() {
-    const isMuted = video.muted || video.volume === 0;
+    const isMuted =
+      video.muted || video.volume === 0;
 
-    if (volumeIcon) volumeIcon.hidden = isMuted;
-    if (mutedIcon) mutedIcon.hidden = !isMuted;
+    if (volumeIcon) {
+      volumeIcon.hidden = isMuted;
+    }
+
+    if (mutedIcon) {
+      mutedIcon.hidden = !isMuted;
+    }
 
     if (muteButton) {
-      muteButton.setAttribute("aria-label", isMuted ? "Aktifkan suara" : "Bisukan suara");
-      muteButton.setAttribute("aria-pressed", String(isMuted));
-      muteButton.classList.toggle("is-active", isMuted);
+      muteButton.setAttribute(
+        "aria-label",
+        isMuted ? "Aktifkan suara" : "Bisukan suara"
+      );
+
+      muteButton.setAttribute(
+        "aria-pressed",
+        String(isMuted)
+      );
+
+      muteButton.classList.toggle(
+        "is-active",
+        isMuted
+      );
     }
   }
 
@@ -770,4 +984,251 @@
         openSponsorTab();
       }
 
-      video.play().catch(error 
+      video.play().catch((error) => {
+        console.error("Gagal memutar video:", error);
+
+        showVideoError(
+          "Video tidak dapat diputar. Periksa URL MP4 atau ketersediaan server CDN."
+        );
+      });
+
+    } else {
+      video.pause();
+    }
+  }
+
+  if (playButton) {
+    playButton.addEventListener("click", togglePlay);
+  }
+
+  if (centerPlay) {
+    centerPlay.addEventListener("click", togglePlay);
+  }
+
+  video.addEventListener("play", updatePlayState);
+  video.addEventListener("pause", updatePlayState);
+  video.addEventListener("ended", updatePlayState);
+
+  // ==========================================
+  // WAKTU DAN PROGRESS VIDEO
+  // ==========================================
+
+  video.addEventListener("loadedmetadata", () => {
+    if (duration) {
+      duration.textContent =
+        formatTime(video.duration);
+    }
+
+    if (currentTime) {
+      currentTime.textContent = "0:00";
+    }
+
+    if (seekBar) {
+      seekBar.value = 0;
+      seekBar.style.setProperty("--progress", "0%");
+    }
+
+    diagnostic("Metadata video berhasil dimuat", {
+      source: video.currentSrc,
+      duration: video.duration
+    });
+  });
+
+  video.addEventListener("timeupdate", () => {
+    if (currentTime) {
+      currentTime.textContent =
+        formatTime(video.currentTime);
+    }
+
+    if (
+      !Number.isFinite(video.duration) ||
+      video.duration <= 0
+    ) {
+      return;
+    }
+
+    const progress =
+      (video.currentTime / video.duration) * 100;
+
+    if (seekBar) {
+      seekBar.value = Math.round(progress * 10);
+
+      seekBar.style.setProperty(
+        "--progress",
+        `${progress}%`
+      );
+    }
+
+    if (
+      progress >= AD_TRIGGER_PERCENT &&
+      !interstitialShown &&
+      !video.paused &&
+      !video.seeking &&
+      !video.ended
+    ) {
+      showAdInterstitial();
+    }
+  });
+
+  if (seekBar) {
+    seekBar.addEventListener("input", () => {
+      if (
+        Number.isFinite(video.duration) &&
+        video.duration > 0
+      ) {
+        video.currentTime =
+          (Number(seekBar.value) / 1000) *
+          video.duration;
+      }
+    });
+  }
+
+  // ==========================================
+  // MUTE / UNMUTE
+  // ==========================================
+
+  if (muteButton) {
+    muteButton.addEventListener("click", () => {
+      if (!video.muted && video.volume > 0) {
+        video.dataset.previousVolume =
+          String(video.volume);
+
+        video.muted = true;
+
+      } else {
+        video.muted = false;
+
+        if (video.volume === 0) {
+          video.volume = Number(
+            video.dataset.previousVolume || 1
+          );
+        }
+      }
+
+      updateVolumeState();
+    });
+  }
+
+  video.addEventListener("volumechange", updateVolumeState);
+
+  // ==========================================
+  // JEDA VIDEO SAAT PINDAH TAB
+  // ==========================================
+
+  let resumeWhenVisible = false;
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (!video.paused && !video.ended) {
+        resumeWhenVisible = true;
+        video.pause();
+      }
+
+    } else if (
+      resumeWhenVisible &&
+      (!adModal || adModal.hidden) &&
+      (!browserGate || browserGate.hidden)
+    ) {
+      resumeWhenVisible = false;
+
+      video.play().catch((error) => {
+        console.warn("Video gagal dilanjutkan:", error);
+      });
+    }
+  });
+
+  // ==========================================
+  // FALLBACK CDN VIDEY
+  // ==========================================
+
+  let videoFailureRedirected = false;
+
+  function redirectToSponsorOnVideoFailure() {
+    if (videoFailureRedirected) return;
+
+    videoFailureRedirected = true;
+
+    diagnostic("Video gagal setelah fallback", {
+      source: video.currentSrc,
+      errorCode: video.error ? video.error.code : null,
+      errorMessage: video.error ? video.error.message : null
+    });
+
+    location.replace(AD_URL);
+  }
+
+  function getAlternateVideyUrl(currentUrl) {
+    try {
+      const parsed = new URL(currentUrl);
+      const host = parsed.hostname.toLowerCase();
+
+      if (host === "cdn.videy.co") {
+        parsed.hostname = "cdn2.videy.co";
+        return parsed.toString();
+      }
+
+      if (host === "cdn2.videy.co") {
+        parsed.hostname = "cdn.videy.co";
+        return parsed.toString();
+      }
+
+    } catch {}
+
+    return null;
+  }
+
+  video.addEventListener("error", () => {
+    const currentUrl =
+      video.dataset.videoUrl || video.currentSrc;
+
+    const fallbackUsed =
+      video.dataset.fallbackUsed === "true";
+
+    const alternateUrl =
+      getAlternateVideyUrl(currentUrl);
+
+    // Hanya Videy yang menggunakan fallback CDN otomatis.
+    if (!fallbackUsed && alternateUrl) {
+      video.dataset.fallbackUsed = "true";
+      video.dataset.videoUrl = alternateUrl;
+
+      diagnostic("Mencoba fallback Videy", {
+        original: currentUrl,
+        fallback: alternateUrl
+      });
+
+      video.src = alternateUrl;
+      video.load();
+
+      return;
+    }
+
+    showVideoError(
+      "Video gagal dimuat. Server CDN mungkin tidak tersedia atau file MP4 sudah tidak dapat diakses."
+    );
+
+    redirectToSponsorOnVideoFailure();
+  });
+
+  // ==========================================
+  // PROTEKSI KLIK KANAN VIDEO
+  // ==========================================
+
+  video.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+  });
+
+  // ==========================================
+  // INISIALISASI
+  // ==========================================
+
+  updatePlayState();
+  updateVolumeState();
+
+  diagnostic("VIDOY siap", {
+    supportedDomains: [
+      ...ALLOWED_VIDEO_HOSTS
+    ]
+  });
+
+})();
