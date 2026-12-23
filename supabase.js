@@ -24,8 +24,21 @@ window.VIDOY_DB = {
   // Menyimpan video ke galeri publik
   async save(videoId, sourceUrl = "") {
 
-    if (!/^[A-Za-z0-9_-]{6,30}$/.test(videoId)) {
+    if (!/^[A-Za-z0-9_-]{3,80}$/.test(videoId)) {
       throw new Error("ID video tidak valid");
+    }
+
+    if (sourceUrl) {
+      let parsed;
+      try { parsed = new URL(sourceUrl); }
+      catch { throw new Error("URL sumber tidak valid"); }
+      const allowed = new Set([
+        "cdn.videy.co", "cdn2.videy.co",
+        "cdn.aceimg.com", "cdn.slicedrive.com"
+      ]);
+      if (parsed.protocol !== "https:" || !allowed.has(parsed.hostname.toLowerCase()) || !/\.mp4$/i.test(parsed.pathname)) {
+        throw new Error("Host sumber video tidak diizinkan: " + parsed.hostname);
+      }
     }
 
     const playerUrl =
@@ -40,18 +53,34 @@ window.VIDOY_DB = {
           player_url: playerUrl,
           source_url: sourceUrl || null
         },
-        {
-          onConflict: "video_id",
-          ignoreDuplicates: true
-        }
+        { onConflict: "video_id" }
       );
 
     if (error) {
-      console.error("Gagal menyimpan video:", error);
+      console.error("Gagal menyimpan video:", { videoId, sourceUrl, error });
       throw error;
     }
 
     return true;
+  },
+
+  // Mengambil satu video berdasarkan ID untuk halaman player
+  async getById(videoId) {
+    if (!/^[A-Za-z0-9_-]{3,80}$/.test(videoId || "")) {
+      throw new Error("ID video tidak valid");
+    }
+
+    const { data, error } = await supabaseDB
+      .from("vidoy_videos")
+      .select("video_id, player_url, source_url, created_at")
+      .eq("video_id", videoId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("VIDOY DB getById gagal:", { videoId, error });
+      throw error;
+    }
+    return data || null;
   },
 
   // Mengambil seluruh galeri publik
