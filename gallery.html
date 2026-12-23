@@ -288,36 +288,11 @@
     }
 
     // ==========================================
-    // MENENTUKAN CDN VIDEO
-    // ==========================================
-
-    function getVideoCdn(sourceUrl) {
-      try {
-        const parsed = new URL(sourceUrl || "");
-
-        if (
-          parsed.hostname.toLowerCase() ===
-          "cdn2.videy.co"
-        ) {
-          return "cdn2";
-        }
-      } catch {}
-
-      return "cdn";
-    }
-
-    // ==========================================
-    // MEMBUAT LINK PLAYER
+    // LINK PLAYER TANPA PARAMETER CDN
     // ==========================================
 
     function createPlayerUrl(item) {
-      const cdn = getVideoCdn(item.source_url);
-
-      return (
-        PLAYER_URL +
-        "?v=" + encodeURIComponent(item.video_id) +
-        "&cdn=" + cdn
-      );
+      return PLAYER_URL + "?v=" + encodeURIComponent(item.video_id);
     }
 
     // ==========================================
@@ -415,7 +390,7 @@
 
     function createThumbnail(item) {
       const id = item.video_id;
-      const cdn = getVideoCdn(item.source_url);
+      const sourceUrl = item.source_url;
 
       const thumbnail =
         document.createElement("a");
@@ -496,8 +471,11 @@
         showFallback("Preview tidak tersedia");
       });
 
-      video.src =
-        `https://${cdn}.videy.co/${encodeURIComponent(id)}.mp4`;
+      if (sourceUrl) {
+        video.src = sourceUrl;
+      } else {
+        showFallback("Sumber video belum tersedia");
+      }
 
       thumbnail.appendChild(video);
       thumbnail.appendChild(fallback);
