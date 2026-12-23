@@ -1,3 +1,4 @@
+
 (() => {
   "use strict";
 
@@ -575,10 +576,23 @@
     resultUrl.value = customUrl;
     resultBox.hidden = false;
     copyStatus.textContent = "Menyimpan sumber video...";
-    const saved = await saveGalleryVideos([id], [sourceUrl]);
+    let saved = false;
+    try {
+      saved = await saveGalleryVideos([id], [sourceUrl]);
+    } catch (error) {
+      console.error("[VIDOY GENERATOR SAVE ERROR]", {
+        file: "script.js",
+        function: "single-link submit",
+        videoId: id,
+        sourceUrl,
+        message: error && error.message,
+        error,
+        page: location.href
+      });
+    }
     copyStatus.textContent = saved
       ? "Link berhasil dibuat dan sumber video tersimpan."
-      : "Link dibuat, tetapi penyimpanan Supabase gagal. Periksa Console dan kebijakan RLS.";
+      : "GAGAL menyimpan ke Supabase. Link jangan dibagikan dulu. Periksa pesan error dan kebijakan RLS.";
   });
 
   // ==========================================
@@ -637,14 +651,26 @@
         return;
       }
       bulkStatus.textContent = "Menyimpan sumber video ke Supabase...";
-      const saved = await saveGalleryVideos(ids, normalizedSources);
+      let saved = false;
+      try {
+        saved = await saveGalleryVideos(ids, normalizedSources);
+      } catch (error) {
+        console.error("[VIDOY BULK SAVE ERROR]", {
+          file: "script.js",
+          function: "bulk generator",
+          videoIds: ids,
+          message: error && error.message,
+          error,
+          page: location.href
+        });
+      }
 
       bulkOutput.value = results.join("\n");
       bulkResult.hidden = false;
 
       bulkStatus.textContent = saved
         ? `${results.length} link berhasil dibuat dan disimpan ke galeri.`
-        : `${results.length} link dibuat, tetapi penyimpanan Supabase gagal. Periksa Console/RLS.`;
+        : `${results.length} link dibuat, tetapi GAGAL disimpan ke Supabase. Jangan bagikan link sebelum database diperbaiki.`;
     });
   }
 

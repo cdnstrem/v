@@ -1,3 +1,4 @@
+
 /* =========================================
    VIDOY - SUPABASE DATABASE
    Galeri Publik
@@ -45,23 +46,59 @@ window.VIDOY_DB = {
       "https://cdnstrem.github.io/v/?v=" +
       encodeURIComponent(videoId);
 
-    const { error } = await supabaseDB
+    if (!sourceUrl) {
+      throw new Error("source_url kosong. Sumber video tidak boleh kosong saat disimpan.");
+    }
+
+    // Minta Supabase mengembalikan baris yang benar-benar tersimpan.
+    // Ini mencegah generator menampilkan sukses palsu ketika INSERT/UPDATE
+    // ditolak atau tidak menghasilkan baris yang dapat dibaca.
+    const { data, error } = await supabaseDB
       .from("vidoy_videos")
       .upsert(
         {
           video_id: videoId,
           player_url: playerUrl,
-          source_url: sourceUrl || null
+          source_url: sourceUrl
         },
         { onConflict: "video_id" }
-      );
+      )
+      .select("video_id, player_url, source_url, created_at")
+      .single();
 
     if (error) {
-      console.error("Gagal menyimpan video:", { videoId, sourceUrl, error });
-      throw error;
+      console.error("[VIDOY DB SAVE ERROR]", {
+        file: "supabase.js",
+        function: "VIDOY_DB.save",
+        videoId,
+        sourceUrl,
+        errorCode: error.code || null,
+        errorMessage: error.message || String(error),
+        errorDetails: error.details || null,
+        errorHint: error.hint || null,
+        page: location.href
+      });
+      throw new Error("Supabase gagal menyimpan/memperbarui video. " +
+        (error.message || error.code || "Periksa RLS INSERT/UPDATE/SELECT."));
     }
 
-    return true;
+    if (!data || data.video_id !== videoId || !data.source_url) {
+      console.error("[VIDOY DB VERIFY ERROR]", {
+        file: "supabase.js",
+        function: "VIDOY_DB.save",
+        videoId,
+        returnedData: data,
+        page: location.href
+      });
+      throw new Error("Supabase tidak mengembalikan source_url setelah penyimpanan. Periksa kebijakan RLS.");
+    }
+
+    console.info("[VIDOY DB SAVE OK]", {
+      videoId: data.video_id,
+      sourceHost: new URL(data.source_url).hostname,
+      sourceUrlPresent: true
+    });
+    return data;
   },
 
   // Mengambil satu video berdasarkan ID untuk halaman player
