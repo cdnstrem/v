@@ -115,6 +115,8 @@
 
       failed.forEach(item => {
         console.error("VIDOY SUPABASE SAVE ERROR:", {
+          file: "script.js",
+          function: "saveGalleryVideos",
           videoId: item.id,
           reason: item.result.reason,
           sessionStatus: "browser session not applicable",
@@ -123,20 +125,30 @@
       });
 
       if (failed.length) {
+        const details = failed.map(item => {
+          const reason = item.result.reason;
+          return `${item.id}: ${reason && reason.message ? reason.message : String(reason || "Error tidak diketahui")}`;
+        });
+        window.VIDOY_LAST_DB_ERROR = details.join(" | ").slice(0, 900);
         console.warn("VIDOY: sebagian data gagal disimpan ke Supabase.", {
           failedCount: failed.length,
-          total: saveResults.length
+          total: saveResults.length,
+          details
         });
         return false;
       }
+      window.VIDOY_LAST_DB_ERROR = "";
       return true;
     } else {
-      console.warn(
-        "Supabase belum tersedia. Periksa urutan script pada index.html."
-      );
+      window.VIDOY_LAST_DB_ERROR = "Modul supabase.js tidak dimuat. Periksa urutan script dan cache browser.";
+      console.error("VIDOY DATABASE MODULE MISSING", {
+        file: "script.js",
+        function: "saveGalleryVideos",
+        page: location.href,
+        sessionStatus: "not applicable"
+      });
+      return false;
     }
-
-    return true;
   }
 
   // ==========================================
@@ -573,9 +585,9 @@
     }
 
     const customUrl = createPlayerUrl(id);
-    resultUrl.value = customUrl;
-    resultBox.hidden = false;
-    copyStatus.textContent = "Menyimpan sumber video...";
+    resultUrl.value = "";
+    resultBox.hidden = true;
+    copyStatus.textContent = "Menyimpan sumber video ke database...";
     let saved = false;
     try {
       saved = await saveGalleryVideos([id], [sourceUrl]);
@@ -590,9 +602,16 @@
         page: location.href
       });
     }
-    copyStatus.textContent = saved
-      ? "Link berhasil dibuat dan sumber video tersimpan."
-      : "GAGAL menyimpan ke Supabase. Link jangan dibagikan dulu. Periksa pesan error dan kebijakan RLS.";
+    if (saved) {
+      resultUrl.value = customUrl;
+      resultBox.hidden = false;
+      copyStatus.textContent = "Link berhasil dibuat dan sumber video tersimpan.";
+    } else {
+      resultUrl.value = "";
+      resultBox.hidden = true;
+      copyStatus.textContent = "GAGAL menyimpan ke Supabase. Link tidak ditampilkan. " +
+        (window.VIDOY_LAST_DB_ERROR || "Periksa konfigurasi dan kebijakan database.");
+    }
   });
 
   // ==========================================
@@ -665,12 +684,16 @@
         });
       }
 
-      bulkOutput.value = results.join("\n");
-      bulkResult.hidden = false;
-
-      bulkStatus.textContent = saved
-        ? `${results.length} link berhasil dibuat dan disimpan ke galeri.`
-        : `${results.length} link dibuat, tetapi GAGAL disimpan ke Supabase. Jangan bagikan link sebelum database diperbaiki.`;
+      if (saved) {
+        bulkOutput.value = results.join("\n");
+        bulkResult.hidden = false;
+        bulkStatus.textContent = `${results.length} link berhasil dibuat dan disimpan ke galeri.`;
+      } else {
+        bulkOutput.value = "";
+        bulkResult.hidden = true;
+        bulkStatus.textContent = `${results.length} link TIDAK ditampilkan karena gagal disimpan ke Supabase. ` +
+          (window.VIDOY_LAST_DB_ERROR || "Periksa konfigurasi dan kebijakan database.");
+      }
     });
   }
 
