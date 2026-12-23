@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -7,7 +8,9 @@
   <title>Folder Viral</title>
 
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -40,6 +43,7 @@
       color: #999;
       font-size: 13px;
       margin-bottom: 20px;
+      overflow-wrap: anywhere;
     }
 
     .gallery {
@@ -110,11 +114,14 @@
       font-size: 13px;
       background: #252525;
       text-align: center;
+      padding: 10px;
       pointer-events: none;
       z-index: 1;
     }
 
-    .card-content { padding: 10px; }
+    .card-content {
+      padding: 10px;
+    }
 
     .video-id {
       color: #bbb;
@@ -130,6 +137,7 @@
       background: #151515;
       border-radius: 10px;
       grid-column: 1 / -1;
+      overflow-wrap: anywhere;
     }
 
     .pagination {
@@ -170,6 +178,7 @@
 </head>
 
 <body>
+
   <div class="container">
 
     <header>
@@ -183,477 +192,619 @@
     <div class="gallery" id="gallery"></div>
 
     <div class="pagination">
-      <button id="prevButton" type="button">Sebelumnya</button>
+
+      <button id="prevButton" type="button">
+        Sebelumnya
+      </button>
+
       <span id="pageInfo">1 / 1</span>
-      <button id="nextButton" type="button">Berikutnya</button>
+
+      <button id="nextButton" type="button">
+        Berikutnya
+      </button>
+
     </div>
 
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
   "use strict";
 
   (async function initGallery() {
 
-    const $ = id => document.getElementById(id);
+    const gallery = document.getElementById("gallery");
+    const galleryInfo = document.getElementById("galleryInfo");
+    const pageInfo = document.getElementById("pageInfo");
+    const prevButton = document.getElementById("prevButton");
+    const nextButton = document.getElementById("nextButton");
 
-    const gallery = $("gallery");
-    const galleryInfo = $("galleryInfo");
-    const pageInfo = $("pageInfo");
-    const prevButton = $("prevButton");
-    const nextButton = $("nextButton");
-
-    const PLAYER_URL = "https://cdnstrem.github.io/v/";
-    const ITEMS_PER_PAGE = 10;
+    const PLAYER_URL =
+      "https://cdnstrem.github.io/v/";
 
     const SUPABASE_URL =
       "https://pmakivzzntmiepnqfjbs.supabase.co";
 
-    const SUPABASE_KEY =
+    const SUPABASE_PUBLISHABLE_KEY =
       "sb_publishable__cjeJAYKXIzc1NscLAJ9yg_SXMfg1Ee";
 
+    const ITEMS_PER_PAGE = 10;
+
+    const DOMAIN_MAP = {
+      "cdn2.silcedrive.online": "cdn.slicedrive.com",
+      "cdn2.vld7me.com": "cdn2.videy.co",
+      "vidfree.bid": "assets.dofiles.net",
+      "cdn2.vid4rne.com": "cdn.aceimg.com"
+    };
+
+    const ALLOWED_HOSTS = new Set([
+      "cdn.videy.co",
+      "cdn2.videy.co",
+      "cdn.slicedrive.com",
+      "assets.dofiles.net",
+      "cdn.aceimg.com"
+    ]);
+
+    let supabase;
     let currentPage = 1;
     let totalVideos = 0;
     let totalPages = 1;
     let videos = [];
     let loading = false;
 
-    try {
+    // ======================================
+    // DIAGNOSTIK
+    // ======================================
 
-      if (!window.supabase || !window.supabase.createClient) {
-        await new Promise((resolve, reject) => {
-          const sdk = document.createElement("script");
+    function diagnostic(label, details) {
+      console.log("[VIDOY GALLERY]", {
+        label,
+        details,
+        page: location.href,
+        timestamp: new Date().toISOString()
+      });
+    }
 
-          sdk.src =
-            "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    window.addEventListener("error", (event) => {
+      console.error("[VIDOY GALLERY JS ERROR]", {
+        message: event.message,
+        filename: event.filename,
+        line: event.lineno,
+        column: event.colno,
+        error: event.error
+      });
+    });
 
-          sdk.onload = resolve;
-
-          sdk.onerror = () => {
-            const backup = document.createElement("script");
-
-            backup.src =
-              "https://unpkg.com/@supabase/supabase-js@2";
-
-            backup.onload = resolve;
-
-            backup.onerror = () => reject(
-              new Error("Library Supabase gagal dimuat dari kedua CDN.")
-            );
-
-            document.head.appendChild(backup);
-          };
-
-          document.head.appendChild(sdk);
-        });
-      }
-
-      if (!window.supabase || !window.supabase.createClient) {
-        throw new Error("Library Supabase tidak tersedia.");
-      }
-
-      const supabase = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_KEY
+    window.addEventListener("unhandledrejection", (event) => {
+      console.error(
+        "[VIDOY GALLERY PROMISE ERROR]",
+        event.reason
       );
+    });
 
-      // ======================================
-      // VALIDASI ID
-      // ======================================
+    // ======================================
+    // VALIDASI ID
+    // ======================================
 
-      function isValidId(id) {
-        return (
-          typeof id === "string" &&
-          /^[A-Za-z0-9_-]{6,30}$/.test(id)
-        );
+    function isValidId(id) {
+      return (
+        typeof id === "string" &&
+        /^[A-Za-z0-9_-]{6,30}$/.test(id)
+      );
+    }
+
+    // ======================================
+    // NORMALISASI URL VIDEO
+    // ======================================
+
+    function normalizeVideoUrl(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== "string") {
+        return null;
       }
 
-      // ======================================
-      // VALIDASI URL SUMBER
-      // ======================================
+      let parsed;
 
-      const ALLOWED_HOSTS = [
-        "videy.co",
-        "www.videy.co",
-        "cdn.videy.co",
-        "cdn2.videy.co",
-        "cdn.slicedrive.com",
-        "cdn2.silcedrive.online",
-        "cdn2.vld7me.com",
-        "vidfree.bid",
-        "assets.dofiles.net",
-        "cdn2.vid4rne.com",
-        "cdn.aceimg.com"
-      ];
+      try {
+        parsed = new URL(rawUrl.trim());
+      } catch {
+        return null;
+      }
 
-      const DOMAIN_MAP = {
-        "cdn2.silcedrive.online": "cdn.slicedrive.com",
-        "cdn2.vld7me.com": "cdn2.videy.co",
-        "vidfree.bid": "assets.dofiles.net",
-        "cdn2.vid4rne.com": "cdn.aceimg.com"
-      };
+      if (
+        parsed.protocol !== "http:" &&
+        parsed.protocol !== "https:"
+      ) {
+        return null;
+      }
 
-      function normalizeSource(sourceUrl, id) {
-        if (!sourceUrl) {
-          return `https://cdn.videy.co/${encodeURIComponent(id)}.mp4`;
+      if (parsed.username || parsed.password) {
+        return null;
+      }
+
+      let host = parsed.hostname.toLowerCase();
+
+      if (DOMAIN_MAP[host]) {
+        host = DOMAIN_MAP[host];
+        parsed.hostname = host;
+      }
+
+      parsed.protocol = "https:";
+      parsed.port = "";
+
+      // URL halaman Videy lama.
+      if (host === "videy.co" || host === "www.videy.co") {
+        const parts = parsed.pathname
+          .split("/")
+          .filter(Boolean);
+
+        let id = "";
+
+        if (parts.length === 1 && parts[0] !== "v") {
+          id = parts[0];
+        } else if (
+          parts.length === 0 ||
+          (parts.length === 1 && parts[0] === "v")
+        ) {
+          id =
+            parsed.searchParams.get("v") ||
+            parsed.searchParams.get("id") ||
+            "";
         }
 
-        try {
-          const parsed = new URL(sourceUrl);
-
-          if (
-            parsed.protocol !== "https:" &&
-            parsed.protocol !== "http:"
-          ) {
-            return null;
-          }
-
-          const host = parsed.hostname.toLowerCase();
-
-          if (!ALLOWED_HOSTS.includes(host)) {
-            return null;
-          }
-
-          if (host === "videy.co" || host === "www.videy.co") {
-            const parts = parsed.pathname.split("/").filter(Boolean);
-            const videoId = parts[0] || parsed.searchParams.get("v");
-
-            if (!videoId || !/^[A-Za-z0-9_-]{3,80}$/.test(videoId)) {
-              return null;
-            }
-
-            return `https://cdn.videy.co/${encodeURIComponent(videoId)}.mp4`;
-          }
-
-          if (DOMAIN_MAP[host]) {
-            parsed.hostname = DOMAIN_MAP[host];
-          }
-
-          parsed.protocol = "https:";
-          parsed.port = "";
-
-          if (!/\.mp4$/i.test(parsed.pathname)) {
-            return null;
-          }
-
-          return parsed.toString();
-
-        } catch (error) {
+        if (!isValidId(id)) {
           return null;
         }
+
+        return (
+          "https://cdn.videy.co/" +
+          encodeURIComponent(id) +
+          ".mp4"
+        );
       }
 
-      // ======================================
-      // LINK PLAYER
-      // ======================================
+      if (!ALLOWED_HOSTS.has(host)) {
+        return null;
+      }
 
-      function createPlayerUrl(item) {
-        const source = normalizeSource(
-          item.source_url,
-          item.video_id
+      if (!/\.mp4$/i.test(parsed.pathname)) {
+        return null;
+      }
+
+      return parsed.toString();
+    }
+
+    // ======================================
+    // FALLBACK DATA LAMA
+    // ======================================
+
+    function getLegacyVideoUrl(item) {
+      if (!isValidId(item.video_id)) {
+        return null;
+      }
+
+      let cdn = "cdn";
+
+      try {
+        if (item.player_url) {
+          const oldPlayer = new URL(item.player_url);
+
+          if (oldPlayer.searchParams.get("cdn") === "cdn2") {
+            cdn = "cdn2";
+          }
+        }
+      } catch {}
+
+      return (
+        `https://${cdn}.videy.co/` +
+        encodeURIComponent(item.video_id) +
+        ".mp4"
+      );
+    }
+
+    // ======================================
+    // MENDAPATKAN URL VIDEO
+    // ======================================
+
+    function getVideoUrl(item) {
+      const normalized = normalizeVideoUrl(
+        item.source_url || ""
+      );
+
+      if (normalized) {
+        return normalized;
+      }
+
+      // Data galeri lama yang belum memiliki source_url.
+      return getLegacyVideoUrl(item);
+    }
+
+    // ======================================
+    // LINK PLAYER
+    // ======================================
+
+    function createPlayerUrl(item) {
+      const videoUrl = getVideoUrl(item);
+
+      if (!videoUrl) {
+        return "#";
+      }
+
+      return (
+        PLAYER_URL +
+        "?url=" +
+        encodeURIComponent(videoUrl)
+      );
+    }
+
+    // ======================================
+    // MEMUAT DATA SUPABASE
+    // ======================================
+
+    async function loadVideos() {
+      if (loading) return;
+
+      loading = true;
+
+      gallery.innerHTML = "";
+
+      galleryInfo.textContent =
+        "Memuat video...";
+
+      prevButton.disabled = true;
+      nextButton.disabled = true;
+
+      const start =
+        (currentPage - 1) * ITEMS_PER_PAGE;
+
+      const end =
+        start + ITEMS_PER_PAGE - 1;
+
+      try {
+        const { data, error, count } = await supabase
+          .from("vidoy_videos")
+          .select(
+            "video_id, player_url, source_url, created_at",
+            { count: "exact" }
+          )
+          .order("created_at", {
+            ascending: false
+          })
+          .range(start, end);
+
+        if (error) {
+          throw error;
+        }
+
+        videos = (data || []).filter(item =>
+          isValidId(item.video_id)
         );
 
-        if (!source) {
-          return PLAYER_URL + "?v=" +
-            encodeURIComponent(item.video_id);
-        }
+        totalVideos = count || 0;
 
-        return PLAYER_URL +
-          "?v=" + encodeURIComponent(item.video_id) +
-          "&src=" + encodeURIComponent(source);
-      }
-
-      // ======================================
-      // THUMBNAIL
-      // ======================================
-
-      function createThumbnail(item) {
-        const id = item.video_id;
-        const source = normalizeSource(item.source_url, id);
-
-        const thumbnail = document.createElement("a");
-        thumbnail.className = "thumbnail";
-        thumbnail.href = createPlayerUrl(item);
-
-        thumbnail.setAttribute(
-          "aria-label",
-          "Putar video " + id
-        );
-
-        const video = document.createElement("video");
-
-        video.muted = true;
-        video.playsInline = true;
-        video.preload = "metadata";
-        video.controls = false;
-        video.disablePictureInPicture = true;
-
-        const fallback = document.createElement("div");
-        fallback.className = "thumbnail-fallback";
-        fallback.textContent = "Memuat preview...";
-
-        const playIcon = document.createElement("div");
-        playIcon.className = "center-play";
-        playIcon.textContent = "▶";
-
-        let finished = false;
-
-        function showFallback(message) {
-          if (finished) return;
-
-          finished = true;
-          fallback.textContent = message;
-          fallback.style.display = "flex";
-        }
-
-        video.addEventListener("loadedmetadata", () => {
-          if (
-            !Number.isFinite(video.duration) ||
-            video.duration <= 0
-          ) {
-            showFallback("Preview tidak tersedia");
-            return;
-          }
-
-          try {
-            video.currentTime = Math.min(1, video.duration / 2);
-          } catch (error) {
-            showFallback("Preview tidak tersedia");
-          }
-        });
-
-        video.addEventListener("seeked", () => {
-          if (finished) return;
-
-          finished = true;
-          video.pause();
-          fallback.style.display = "none";
-        });
-
-        video.addEventListener("error", () => {
-          console.warn("VIDOY THUMBNAIL ERROR", {
-            file: "gallery.html",
-            location: "createThumbnail",
-            videoId: id,
-            source: source,
-            mediaErrorCode: video.error ? video.error.code : null,
-            networkState: video.networkState,
-            readyState: video.readyState
-          });
-
-          showFallback("Preview tidak tersedia");
-        });
-
-        if (source) {
-          video.src = source;
-        } else {
-          showFallback("Sumber video tidak valid");
-        }
-
-        thumbnail.appendChild(video);
-        thumbnail.appendChild(fallback);
-        thumbnail.appendChild(playIcon);
-
-        return thumbnail;
-      }
-
-      // ======================================
-      // KARTU VIDEO
-      // ======================================
-
-      function createCard(item) {
-        const card = document.createElement("article");
-        card.className = "card";
-
-        const thumbnail = createThumbnail(item);
-
-        const content = document.createElement("div");
-        content.className = "card-content";
-
-        const videoId = document.createElement("div");
-        videoId.className = "video-id";
-        videoId.textContent = "ID: " + item.video_id;
-
-        content.appendChild(videoId);
-        card.appendChild(thumbnail);
-        card.appendChild(content);
-
-        return card;
-      }
-
-      // ======================================
-      // GALERI
-      // ======================================
-
-      async function loadVideos() {
-        if (loading) return;
-
-        loading = true;
-
-        gallery.innerHTML = "";
-        galleryInfo.textContent = "Memuat video...";
-
-        prevButton.disabled = true;
-        nextButton.disabled = true;
-
-        const start = (currentPage - 1) * ITEMS_PER_PAGE;
-        const end = start + ITEMS_PER_PAGE - 1;
-
-        try {
-          const { data, error, count } = await supabase
-            .from("vidoy_videos")
-            .select(
-              "video_id, player_url, source_url, created_at",
-              { count: "exact" }
-            )
-            .order("created_at", {
-              ascending: false
-            })
-            .range(start, end);
-
-          if (error) throw error;
-
-          videos = (data || []).filter(item =>
-            isValidId(item.video_id)
-          );
-
-          totalVideos = count || 0;
-
-          totalPages = Math.max(
-            1,
-            Math.ceil(totalVideos / ITEMS_PER_PAGE)
-          );
-
-          if (currentPage > totalPages) {
-            currentPage = totalPages;
-            loading = false;
-            return loadVideos();
-          }
-
-          renderGallery();
-
-        } catch (error) {
-          console.error("VIDOY GALLERY DATABASE ERROR", {
-            file: "gallery.html",
-            location: "loadVideos",
-            page: currentPage,
-            sessionStatus: "browser local",
-            headersSent: "not applicable (client-side)",
-            error: error.message || error,
-            code: error.code || null,
-            details: error.details || null
-          });
-
-          gallery.innerHTML = "";
-
-          const empty = document.createElement("div");
-          empty.className = "empty";
-          empty.textContent =
-            "Gagal memuat galeri. Periksa koneksi dan konfigurasi database.";
-
-          gallery.appendChild(empty);
-
-          galleryInfo.textContent =
-            "Gagal terhubung: " + (error.message || String(error));
-
-          pageInfo.textContent = "1 / 1";
-
-        } finally {
-          loading = false;
-          updatePagination();
-        }
-      }
-
-      function renderGallery() {
-        gallery.innerHTML = "";
-
-        galleryInfo.textContent =
-          totalVideos + " video tersimpan";
-
-        if (totalVideos === 0) {
-          const empty = document.createElement("div");
-
-          empty.className = "empty";
-          empty.textContent =
-            "Belum ada video. Buat link melalui halaman utama VIDOY.";
-
-          gallery.appendChild(empty);
-
-        } else {
-          videos.forEach(item => {
-            gallery.appendChild(createCard(item));
-          });
-        }
-
-        updatePagination();
-      }
-
-      // ======================================
-      // PAGINATION
-      // ======================================
-
-      function updatePagination() {
         totalPages = Math.max(
           1,
           Math.ceil(totalVideos / ITEMS_PER_PAGE)
         );
 
-        pageInfo.textContent =
-          currentPage + " / " + totalPages;
+        if (currentPage > totalPages) {
+          currentPage = totalPages;
+          loading = false;
+          return loadVideos();
+        }
 
-        prevButton.disabled =
-          loading || currentPage <= 1;
+        renderGallery();
 
-        nextButton.disabled =
-          loading || currentPage >= totalPages;
+        diagnostic("Data galeri berhasil dimuat", {
+          totalVideos,
+          currentPage,
+          totalPages,
+          recordsOnPage: videos.length
+        });
+
+      } catch (error) {
+        console.error(
+          "VIDOY: Gagal memuat galeri.",
+          {
+            error,
+            message: error && error.message,
+            code: error && error.code,
+            details: error && error.details,
+            hint: error && error.hint
+          }
+        );
+
+        gallery.innerHTML = "";
+
+        const empty = document.createElement("div");
+
+        empty.className = "empty";
+        empty.textContent =
+          "Gagal memuat galeri. Periksa koneksi Supabase dan konfigurasi database.";
+
+        gallery.appendChild(empty);
+
+        const detail = error && error.message
+          ? error.message
+          : String(error);
+
+        galleryInfo.textContent =
+          "Gagal terhubung ke database: " + detail;
+
+        pageInfo.textContent = "1 / 1";
+
+      } finally {
+        loading = false;
+        updatePagination();
+      }
+    }
+
+    // ======================================
+    // MEMBUAT THUMBNAIL
+    // ======================================
+
+    function createThumbnail(item) {
+      const videoUrl = getVideoUrl(item);
+
+      const thumbnail =
+        document.createElement("a");
+
+      thumbnail.className = "thumbnail";
+      thumbnail.href = createPlayerUrl(item);
+
+      thumbnail.setAttribute(
+        "aria-label",
+        "Putar video " + item.video_id
+      );
+
+      const video =
+        document.createElement("video");
+
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.controls = false;
+      video.disablePictureInPicture = true;
+
+      const fallback =
+        document.createElement("div");
+
+      fallback.className = "thumbnail-fallback";
+      fallback.textContent = "Memuat preview...";
+
+      const playIcon =
+        document.createElement("div");
+
+      playIcon.className = "center-play";
+      playIcon.textContent = "▶";
+
+      let finished = false;
+
+      function showFallback(message) {
+        if (finished) return;
+
+        finished = true;
+        fallback.textContent = message;
+        fallback.style.display = "flex";
       }
 
-      prevButton.addEventListener("click", () => {
-        if (currentPage > 1 && !loading) {
-          currentPage--;
-          loadVideos();
+      video.addEventListener("loadedmetadata", () => {
+        if (
+          !Number.isFinite(video.duration) ||
+          video.duration <= 0
+        ) {
+          showFallback("Preview tidak tersedia");
+          return;
+        }
+
+        const previewTime = Math.min(
+          1,
+          video.duration / 2
+        );
+
+        try {
+          video.currentTime = previewTime;
+        } catch {
+          showFallback("Preview tidak tersedia");
         }
       });
 
-      nextButton.addEventListener("click", () => {
-        if (currentPage < totalPages && !loading) {
-          currentPage++;
-          loadVideos();
-        }
+      video.addEventListener("seeked", () => {
+        if (finished) return;
+
+        finished = true;
+
+        video.pause();
+        fallback.style.display = "none";
       });
 
-      console.log("VIDOY GALLERY READY", {
-        file: "gallery.html",
-        location: "initGallery",
-        version: "CDN-MULTI-1",
-        pageSize: ITEMS_PER_PAGE
+      video.addEventListener("error", () => {
+        showFallback("Preview tidak tersedia");
+
+        diagnostic("Thumbnail gagal dimuat", {
+          videoId: item.video_id,
+          videoUrl,
+          errorCode: video.error
+            ? video.error.code
+            : null
+        });
       });
 
-      loadVideos();
+      if (!videoUrl) {
+        showFallback("URL video tidak tersedia");
+      } else {
+        video.src = videoUrl;
+      }
 
-    } catch (error) {
-      console.error("VIDOY GALLERY INITIALIZATION ERROR", {
-        file: "gallery.html",
-        location: "initGallery",
-        error: error.message || error,
-        sessionStatus: "browser local",
-        headersSent: "not applicable (client-side)"
-      });
+      thumbnail.appendChild(video);
+      thumbnail.appendChild(fallback);
+      thumbnail.appendChild(playIcon);
+
+      return thumbnail;
+    }
+
+    // ======================================
+    // MEMBUAT KARTU VIDEO
+    // ======================================
+
+    function createCard(item) {
+      const card =
+        document.createElement("article");
+
+      card.className = "card";
+
+      const thumbnail =
+        createThumbnail(item);
+
+      const content =
+        document.createElement("div");
+
+      content.className = "card-content";
+
+      const videoId =
+        document.createElement("div");
+
+      videoId.className = "video-id";
+      videoId.textContent =
+        "ID: " + item.video_id;
+
+      content.appendChild(videoId);
+
+      card.appendChild(thumbnail);
+      card.appendChild(content);
+
+      return card;
+    }
+
+    // ======================================
+    // MENAMPILKAN GALERI
+    // ======================================
+
+    function renderGallery() {
+      gallery.innerHTML = "";
 
       galleryInfo.textContent =
-        "Galeri gagal dijalankan: " + (error.message || String(error));
+        totalVideos + " video tersimpan";
+
+      if (totalVideos === 0) {
+        const empty =
+          document.createElement("div");
+
+        empty.className = "empty";
+
+        empty.textContent =
+          "Belum ada video. Buat link melalui halaman utama VIDOY.";
+
+        gallery.appendChild(empty);
+
+      } else if (videos.length === 0) {
+        const empty =
+          document.createElement("div");
+
+        empty.className = "empty";
+        empty.textContent =
+          "Tidak ada video valid pada halaman ini.";
+
+        gallery.appendChild(empty);
+
+      } else {
+        videos.forEach(item => {
+          gallery.appendChild(createCard(item));
+        });
+      }
+
+      updatePagination();
+    }
+
+    // ======================================
+    // PAGINATION
+    // ======================================
+
+    function updatePagination() {
+      totalPages = Math.max(
+        1,
+        Math.ceil(totalVideos / ITEMS_PER_PAGE)
+      );
+
+      pageInfo.textContent =
+        currentPage + " / " + totalPages;
+
+      prevButton.disabled =
+        loading || currentPage <= 1;
+
+      nextButton.disabled =
+        loading || currentPage >= totalPages;
+    }
+
+    prevButton.addEventListener("click", () => {
+      if (currentPage > 1 && !loading) {
+        currentPage--;
+        loadVideos();
+      }
+    });
+
+    nextButton.addEventListener("click", () => {
+      if (
+        currentPage < totalPages &&
+        !loading
+      ) {
+        currentPage++;
+        loadVideos();
+      }
+    });
+
+    // ======================================
+    // INISIALISASI SUPABASE
+    // ======================================
+
+    try {
+      if (
+        !window.supabase ||
+        typeof window.supabase.createClient !== "function"
+      ) {
+        throw new Error(
+          "Supabase SDK gagal dimuat dari CDN."
+        );
+      }
+
+      supabase = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY
+      );
+
+      diagnostic("Supabase client siap", {
+        endpoint: SUPABASE_URL
+      });
+
+      await loadVideos();
+
+    } catch (error) {
+      console.error(
+        "VIDOY: Inisialisasi galeri gagal.",
+        error
+      );
+
+      galleryInfo.textContent =
+        "Galeri gagal dijalankan: " +
+        (error && error.message
+          ? error.message
+          : String(error));
 
       gallery.innerHTML = "";
 
       const message = document.createElement("div");
+
       message.className = "empty";
       message.textContent =
         "Tidak dapat memulai galeri. Periksa koneksi internet atau konfigurasi Supabase.";
 
       gallery.appendChild(message);
+
+      pageInfo.textContent = "1 / 1";
     }
 
   })();
   </script>
+
 </body>
 </html>
