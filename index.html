@@ -9,10 +9,6 @@
 </head>
 <body>
 
-  <!-- ======================================
-       HALAMAN GENERATOR
-  ======================================= -->
-
   <main id="homeView" class="home-view">
     <section class="generator">
 
@@ -23,13 +19,12 @@
       </a>
 
       <form id="linkForm" novalidate>
-
-        <label for="videyUrl">Link Video / MP4</label>
+        <label for="videyUrl">Link Videy</label>
 
         <input
           id="videyUrl"
           type="url"
-          placeholder="Tempel link Videy, Slicedrive, Dofiles, Aceimg, atau MP4"
+          placeholder="Tempel link Videy atau MP4"
           autocomplete="url"
           required
         >
@@ -37,20 +32,13 @@
         <button class="primary-button" type="submit">
           Buat link
         </button>
-
       </form>
 
       <div id="resultBox" class="result-box" hidden>
-
         <label for="resultUrl">Link player</label>
 
         <div class="result-row">
-
-          <input
-            id="resultUrl"
-            type="text"
-            readonly
-          >
+          <input id="resultUrl" type="text" readonly>
 
           <button
             id="copyButton"
@@ -59,7 +47,6 @@
           >
             Salin
           </button>
-
         </div>
 
         <p
@@ -67,7 +54,6 @@
           class="copy-status"
           aria-live="polite"
         ></p>
-
       </div>
 
       <p
@@ -76,11 +62,6 @@
         role="alert"
       ></p>
 
-
-      <!-- ======================================
-           BULK URL
-      ======================================= -->
-
       <section class="bulk-box" aria-labelledby="bulkTitle">
 
         <h2 id="bulkTitle">
@@ -88,13 +69,13 @@
         </h2>
 
         <label for="bulkUrls">
-          Tempel satu link video per baris
+          Tempel satu link per baris
         </label>
 
         <textarea
           id="bulkUrls"
           rows="6"
-          placeholder="https://videy.co/CIvRox3L1&#10;https://cdn2.videy.co/gOQcqLDg1.mp4&#10;https://cdn2.silcedrive.online/7NmaylTS1.mp4&#10;https://vidfree.bid/eo3rjaux/177300227.mp4"
+          placeholder="https://videy.co/CIvRox3L1&#10;https://cdn2.videy.co/gOQcqLDg1.mp4"
         ></textarea>
 
         <button
@@ -129,7 +110,6 @@
           </button>
 
         </div>
-
       </section>
 
     </section>
@@ -141,8 +121,6 @@
   ======================================= -->
 
   <main id="playerView" class="player-view" hidden>
-
-    <!-- FACEBOOK IN-APP BROWSER GATE -->
 
     <section
       id="browserGate"
@@ -207,13 +185,10 @@
         </p>
 
       </div>
-
     </section>
 
 
-    <!-- ======================================
-         VIDEO PLAYER
-    ======================================= -->
+    <!-- VIDEO PLAYER -->
 
     <div class="video-shell">
 
@@ -227,8 +202,6 @@
         Browser kamu tidak mendukung pemutar video HTML5.
       </video>
 
-
-      <!-- PESAN ERROR VIDEO -->
 
       <div id="videoMessage" class="video-message" hidden>
 
@@ -245,7 +218,7 @@
       </div>
 
 
-      <!-- KONTROL VIDEO -->
+      <!-- VIDEO CONTROLS -->
 
       <div id="controls" class="controls">
 
@@ -320,8 +293,6 @@
       </div>
 
 
-      <!-- TOMBOL PLAY TENGAH -->
-
       <button
         id="centerPlay"
         class="center-play"
@@ -338,9 +309,7 @@
     </div>
 
 
-    <!-- ======================================
-         SPONSOR
-    ======================================= -->
+    <!-- SPONSOR -->
 
     <aside class="ad-slot" aria-label="Iklan sponsor">
 
@@ -360,9 +329,7 @@
     </aside>
 
 
-    <!-- ======================================
-         INTERSTITIAL
-    ======================================= -->
+    <!-- INTERSTITIAL -->
 
     <section
       id="adModal"
@@ -389,7 +356,7 @@
         <a
           id="interstitialAdLink"
           class="ad-visit-link"
-          href="https://auctionr.org/4/d3ab6e762a2aa1527137e9278abef42f"
+          href="#"
           target="_blank"
           rel="sponsored noopener noreferrer"
         >
@@ -409,9 +376,7 @@
     </section>
 
 
-    <!-- ======================================
-         EXIT OFFER
-    ======================================= -->
+    <!-- EXIT OFFER -->
 
     <section
       id="exitAdModal"
@@ -460,19 +425,16 @@
   </main>
 
 
-  <!-- ======================================
-       SUPABASE LIBRARY
-  ======================================= -->
+  
+<!-- SUPABASE LIBRARY -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- KONFIGURASI DATABASE -->
+<script src="supabase.js"></script>
 
-  <!-- KONFIGURASI DATABASE -->
-
-  <script src="supabase.js"></script>
-
-  <!-- SCRIPT UTAMA VIDOY -->
-
-  <script src="script.js"></script>
+<!-- SCRIPT UTAMA VIDOY -->
+<script src="script.js"></script>
 
 </body>
 </html>
+
