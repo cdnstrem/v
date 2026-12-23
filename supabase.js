@@ -1,17 +1,14 @@
-
 /* =========================================
    VIDOY - SUPABASE DATABASE
-   Galeri Publik
+   Multi CDN Support
 ========================================= */
 
-// 1. KONFIGURASI SUPABASE
 const SUPABASE_URL =
   "https://pmakivzzntmiepnqfjbs.supabase.co";
 
 const SUPABASE_PUBLISHABLE_KEY =
   "sb_publishable__cjeJAYKXIzc1NscLAJ9yg_SXMfg1Ee";
 
-// 2. MEMBUAT KONEKSI
 const { createClient } = window.supabase;
 
 const supabaseDB = createClient(
@@ -19,19 +16,24 @@ const supabaseDB = createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
-// 3. FUNGSI DATABASE VIDOY
+const VIDOY_PLAYER_BASE =
+  "https://cdnstrem.github.io/v/";
+
 window.VIDOY_DB = {
 
-  // Menyimpan video ke galeri publik
   async save(videoId, sourceUrl = "") {
 
     if (!/^[A-Za-z0-9_-]{6,30}$/.test(videoId)) {
-      throw new Error("ID video tidak valid");
+      throw new Error("ID video tidak valid: " + videoId);
     }
 
-    const playerUrl =
-      "https://cdnstrem.github.io/v/?v=" +
+    let playerUrl =
+      VIDOY_PLAYER_BASE + "?v=" +
       encodeURIComponent(videoId);
+
+    if (sourceUrl) {
+      playerUrl += "&src=" + encodeURIComponent(sourceUrl);
+    }
 
     const { error } = await supabaseDB
       .from("vidoy_videos")
@@ -43,19 +45,28 @@ window.VIDOY_DB = {
         },
         {
           onConflict: "video_id",
-          ignoreDuplicates: true
+          ignoreDuplicates: false
         }
       );
 
     if (error) {
-      console.error("Gagal menyimpan video:", error);
+      console.error("VIDOY DATABASE SAVE ERROR", {
+        file: "supabase.js",
+        location: "VIDOY_DB.save",
+        videoId,
+        sourceUrl,
+        error: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint
+      });
+
       throw error;
     }
 
     return true;
   },
 
-  // Mengambil seluruh galeri publik
   async getAll(limit = 100) {
 
     const { data, error } = await supabaseDB
@@ -67,14 +78,19 @@ window.VIDOY_DB = {
       .limit(limit);
 
     if (error) {
-      console.error("Gagal mengambil galeri:", error);
+      console.error("VIDOY DATABASE READ ERROR", {
+        file: "supabase.js",
+        location: "VIDOY_DB.getAll",
+        error: error.message,
+        code: error.code
+      });
+
       throw error;
     }
 
     return data || [];
   },
 
-  // Memeriksa koneksi database
   async testConnection() {
 
     const { error } = await supabaseDB
@@ -83,15 +99,20 @@ window.VIDOY_DB = {
       .limit(1);
 
     if (error) {
-      console.error("Koneksi Supabase gagal:", error);
+      console.error("VIDOY CONNECTION ERROR", {
+        file: "supabase.js",
+        location: "VIDOY_DB.testConnection",
+        error: error.message,
+        code: error.code
+      });
+
       return false;
     }
 
-    console.log("VIDOY Supabase berhasil terhubung!");
+    console.log("VIDOY SUPABASE CONNECTED");
     return true;
   }
 
 };
 
-// 4. STATUS KONEKSI
-console.log("VIDOY Supabase siap digunakan.");
+console.log("VIDOY SUPABASE READY");
